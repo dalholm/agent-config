@@ -27,7 +27,12 @@ grep -Fq "$test_home/.claude/skills/analyze-sessions" <<<"$output" || {
   exit 1
 }
 
-if grep -Fq "$test_home/.claude/skills/complexity-router" <<<"$output"; then
+grep -Fq "$test_home/.claude/skills/complexity-router" <<<"$output" || {
+  echo "install.sh does not link the complexity-router skill" >&2
+  exit 1
+}
+
+if grep -Fq "$test_home/.claude/skills/tdd" <<<"$output"; then
   echo "install.sh links deprecated skills into ~/.claude/skills" >&2
   exit 1
 fi
@@ -41,6 +46,8 @@ done
 
 active_skills=(
   analyze-sessions
+  complexity-router
+  model-routing
   pdf-reader
   web-debug
   youtube-transcript
@@ -56,8 +63,8 @@ for skill in "${active_skills[@]}"; do
   }
 done
 
-test -f "$PWD/deprecated/skills/complexity-router/SKILL.md" || {
-  echo "deprecated skill catalog is missing the complexity-router procedure" >&2
+test -f "$PWD/deprecated/skills/tdd/SKILL.md" || {
+  echo "deprecated skill catalog is missing its reference material" >&2
   exit 1
 }
 

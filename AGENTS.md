@@ -8,11 +8,8 @@ user-owned instructions and operate within system, developer, and safety constra
 - If the message only asks a question, answer it directly. Do not announce a track,
   role, tier, or workflow.
 - Before any build, code change, fix, feature, review, or investigation, load and
-  follow
-  [deprecated/skills/complexity-router/SKILL.md](deprecated/skills/complexity-router/SKILL.md).
-  It owns T0-T3 classification, workflow selection, and upward-only Controller
-  escalation. (The skill catalog is deprecated as auto-triggered skills; the
-  procedure files remain authoritative and are loaded by path.)
+  follow [skills/complexity-router/SKILL.md](skills/complexity-router/SKILL.md). It owns
+  T0-T3 classification, workflow selection, and upward-only Controller escalation.
 - Announce the selected track only when starting work or when the Controller escalates.
 - Skills are a menu, not a default pipeline. Use only the skills whose triggers match
   the task; an explicit user invocation takes precedence.
@@ -51,8 +48,7 @@ user-owned instructions and operate within system, developer, and safety constra
 ## 4. Route at the orchestration boundary
 
 - When selecting or spawning a child agent, workflow agent, or harness model, load and
-  follow
-  [deprecated/skills/model-routing/SKILL.md](deprecated/skills/model-routing/SKILL.md).
+  follow [skills/model-routing/SKILL.md](skills/model-routing/SKILL.md).
 - Agents select a logical `role` and `tier`. `model-routing.json` is the canonical
   registry that maps that request to a harness-specific model or profile.
 - The orchestrator owns execution concerns such as task splitting, dependencies,

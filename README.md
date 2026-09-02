@@ -168,13 +168,12 @@ får aktiveras.
 - `CLAUDE.md`, `GEMINI.md` — tunna pekare (`@./AGENTS.md`) för manuell kopiering om du
   inte vill symlinka.
 - `preferences.md` — mina stående preferenser; preference-oracle svarar utifrån denna. Fyll i den.
-- `skills/` — den aktiva, avskalade skill-katalogen (från
-  [amosblomqvist/pi-config](https://github.com/amosblomqvist/pi-config)):
-  `analyze-sessions`, `pdf-reader`, `web-debug`, `youtube-transcript`.
-- `deprecated/skills/` — den tidigare skill-katalogen (router, orkestrering,
-  TDD-flöden m.m.). Laddas inte längre som skills; procedurfiler som AGENTS.md
-  refererar (t.ex. `complexity-router`, `model-routing`) läses via sökväg och är
-  fortsatt normerande.
+- `skills/` — den aktiva, avskalade skill-katalogen: `complexity-router` och
+  `model-routing` (processkritiska — T0-T3-klassning och spawn-routing) plus
+  `analyze-sessions`, `pdf-reader`, `web-debug`, `youtube-transcript` från
+  [amosblomqvist/pi-config](https://github.com/amosblomqvist/pi-config).
+- `deprecated/skills/` — den tidigare skill-katalogen (orkestrering, TDD-flöden
+  m.m.). Laddas inte som skills; behålls som referens.
 - `REVIEW.md` — review-policyn (tre pass: bugs, security, compliance) som agentiska
   reviewers följer; fallback för repos utan egen `REVIEW.md`.
 - `agents/` — repoägda Claude Code-subagents (`verifier`, `researcher`,
