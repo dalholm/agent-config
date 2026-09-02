@@ -137,10 +137,47 @@ export function assertIndependentReviewRoute(options: {
         "review provenance is only valid for reviewer routes",
       );
     }
-    if (options.role === "scout" && options.harness !== "pi") {
-      throw new ModelRoutingError("scout routes must use the local Pi worker");
-    }
     return;
   }
   resolveDispatchRoute(modelRoutingRegistry, options);
+}
+
+/**
+ * Resolve a reviewer route through the independent-review dispatch map so the
+ * review lane's pinned provider/model (a different provider family than the
+ * author's) reaches the spawned reviewer instead of the harness default.
+ */
+export function bindReviewerRoute(options: {
+  readonly harness: ModelRoutingHarness;
+  readonly role: AgentRole;
+  readonly tier: AgentTier;
+  readonly reviewOfHarness?: ModelRoutingHarness;
+  readonly reviewOfProviderFamily?: string;
+}): BoundModelRoute {
+  const route = resolveDispatchRoute(modelRoutingRegistry, options) as {
+    harness: ModelRoutingHarness;
+    role: AgentRole;
+    tier: AgentTier;
+    strategy: ModelRoutingStrategy;
+    providerFamily: string;
+    provider?: string;
+    model?: string;
+    reasoning?: string;
+  };
+  let reasoningEffort: RoutedReasoningEffort | undefined;
+  if (route.reasoning && isReasoningEffort(route.reasoning)) {
+    reasoningEffort = route.reasoning;
+  }
+  return {
+    harness: route.harness,
+    role: route.role,
+    tier: route.tier,
+    strategy: route.strategy,
+    providerFamily: route.providerFamily,
+    ...(route.provider === undefined ? {} : { provider: route.provider }),
+    ...(route.model === undefined ? {} : { model: route.model }),
+    ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
+    modelSource: route.model ? "registry" : "inherit",
+    reasoningSource: reasoningEffort ? "registry" : "inherit",
+  };
 }

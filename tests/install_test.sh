@@ -22,15 +22,22 @@ grep -Fq "$test_home/.pi/agent/node_modules" <<<"$output" || {
   exit 1
 }
 
-grep -Fq "$test_home/.hermes/skills/complexity-router" <<<"$output" || {
-  echo "install.sh does not link shared skills into ~/.hermes/skills" >&2
+grep -Fq "$test_home/.claude/skills/complexity-router" <<<"$output" || {
+  echo "install.sh does not link shared skills into ~/.claude/skills" >&2
   exit 1
 }
 
-grep -Fq "$test_home/.hermes/skills/model-routing" <<<"$output" || {
+grep -Fq "$test_home/.claude/skills/model-routing" <<<"$output" || {
   echo "install.sh does not expose model-routing policy as an on-demand skill" >&2
   exit 1
 }
+
+for agent in verifier researcher simplifier; do
+  grep -Fq "$test_home/.claude/agents/$agent.md" <<<"$output" || {
+    echo "install.sh does not link the $agent subagent into ~/.claude/agents" >&2
+    exit 1
+  }
+done
 
 portable_orca_skills=(
   computer-use
@@ -49,10 +56,6 @@ for skill in "${portable_orca_skills[@]}"; do
   }
   grep -Fq "$test_home/.claude/skills/$skill" <<<"$output" || {
     echo "install.sh does not link $skill into Claude skills" >&2
-    exit 1
-  }
-  grep -Fq "$test_home/.hermes/skills/$skill" <<<"$output" || {
-    echo "install.sh does not link $skill into Hermes skills" >&2
     exit 1
   }
 done

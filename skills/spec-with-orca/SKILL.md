@@ -1,13 +1,14 @@
 ---
 name: spec-with-orca
-description: Develop an approved repository specification through a Hermes-led interview while delegating codebase investigation, design probes, and throwaway prototypes to supervised Orca workers. Use when the user wants to create, sharpen, or finalize a repository-grounded spec or PRD before implementation.
+description: Develop an approved repository specification through a coordinator-led interview while delegating codebase investigation, design probes, and throwaway prototypes to supervised Orca workers. Use when the user wants to create, sharpen, or finalize a repository-grounded spec or PRD before implementation.
 ---
 
 # Spec With Orca
 
-Keep the user-facing interview and durable specification in Hermes. Use Orca for every
-source-level investigation, design probe, or prototype. Finish with an approved vault
-artifact and stop before implementation.
+Keep the user-facing interview and durable specification in the coordinating agent
+session. Use Orca for every
+source-level investigation, design probe, or prototype. Finish with an approved
+`sdlc/` artifact folder and stop before implementation.
 
 ## Establish the boundary
 
@@ -16,15 +17,18 @@ artifact and stop before implementation.
    bounded objective; do not continue into implementation, production changes, issue
    creation, or deployment.
 2. Identify the repository, requested outcome, known constraints, and the lowercase
-   project slug. Search the Obsidian project folder for an existing specification or
-   related decisions before creating another master document.
+   project slug. Search the repository's `sdlc/` folder and the Obsidian project
+   folder for an existing intent, specification, or related decisions before
+   creating another master document. If no `intent.md` exists yet, capture one first
+   (problem, desired outcome, affected systems, constraints, open questions) and get
+   it approved before specifying.
 3. Confirm only genuinely missing scope that would materially change the interview.
    Use `grilling`'s design tree and ask the currently unblocked frontier as one numbered
    round, with a recommended answer for each question. Preserve approved decisions
    unless new evidence exposes a contradiction.
 
 If Orca is unavailable, continue decisions that depend only on the user, but do not
-silently replace worker investigation with Hermes source reading. Mark repository
+silently replace worker investigation with coordinator source reading. Mark repository
 grounding as pending and report the blocked evidence explicitly.
 
 ## Drive the interview with evidence
@@ -48,7 +52,7 @@ coordinator workflow:
   depends on one worker's judgment.
 
 Require file paths, commands, observations, and uncertainty in worker reports. Bring
-the evidence back into the Hermes interview in plain language. Separate verified
+the evidence back into the interview in plain language. Separate verified
 repository behavior from proposals and ask the user only for decisions that evidence
 cannot settle.
 
@@ -58,15 +62,18 @@ When the important decisions are closed, present a concise decision summary, rem
 open questions, and proposed scope. Do not finalize the document until the user approves
 that basis.
 
-Write the master specification to:
+Write the master specification into the repository's artifact folder:
 
 ```text
-/Users/dalholm/Library/Mobile Documents/iCloud~md~obsidian/Documents/dalholm/Projects/{project-slug}/specs/{descriptive-slug}.md
+{repo}/sdlc/{YYYY-MM-DD}-{slug}/spec.md
 ```
 
-Use `Projects/general/specs/` only when no repository or project is identifiable. Make
-the note Obsidian-friendly with a clear title, an internal `Date: YYYY-MM-DD` stamp,
-and relevant `[[wikilinks]]`. Do not create a duplicate master copy in the repository.
+alongside the approved `intent.md`, so the commit chain is the audit trail. The date
+is the day the intent was captured and the kebab-case slug stays stable for the
+initiative. Create the matching task file `{YYYY-MM-DD}-{slug}.md` in the develop
+vault under `Projects/{project}/planned/`, linking to the artifact folder. When no
+repository is identifiable, fall back to a note in the dalholm vault under
+`Projects/general/specs/`.
 
 Include the applicable parts of this structure:
 
@@ -93,6 +100,6 @@ Report the specification path, the approved decisions, evidence limitations, and
 open questions. Then stop. Do not invoke implementation automatically.
 
 When the user later requests implementation, give the coordinator the approved spec
-path as the source of truth. Let the normal Hermes-Orca development flow plan bounded
+path as the source of truth. Let the normal Orca development flow plan bounded
 workers, implement with the required quality gates, run an independent review through
 a different provider family when available, and perform real-surface QA.

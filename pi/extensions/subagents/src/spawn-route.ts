@@ -1,6 +1,7 @@
 import {
   assertIndependentReviewRoute,
   bindModelRoute,
+  bindReviewerRoute,
   providerFamilyForProvider,
 } from "../../shared/model-routing.ts";
 import type { BackendName, BoundSpawnTask, SpawnTask } from "./domain.ts";
@@ -28,15 +29,28 @@ export function bindSpawnTask(
       "reviewer routes do not allow model or reasoning overrides",
     );
   }
-  const route = bindModelRoute({
-    harness,
-    role: task.role,
-    tier: task.tier,
-    ...(task.model === undefined ? {} : { model: task.model }),
-    ...(task.reasoningEffort === undefined
-      ? {}
-      : { reasoningEffort: task.reasoningEffort }),
-  });
+  const route =
+    task.role === "reviewer"
+      ? bindReviewerRoute({
+          harness,
+          role: task.role,
+          tier: task.tier,
+          ...(task.reviewOfHarness === undefined
+            ? {}
+            : { reviewOfHarness: task.reviewOfHarness }),
+          ...(task.reviewOfProviderFamily === undefined
+            ? {}
+            : { reviewOfProviderFamily: task.reviewOfProviderFamily }),
+        })
+      : bindModelRoute({
+          harness,
+          role: task.role,
+          tier: task.tier,
+          ...(task.model === undefined ? {} : { model: task.model }),
+          ...(task.reasoningEffort === undefined
+            ? {}
+            : { reasoningEffort: task.reasoningEffort }),
+        });
   const providerFamily =
     route.providerFamily === "dynamic"
       ? providerFamilyForProvider(task.parent.inheritedModel?.provider)

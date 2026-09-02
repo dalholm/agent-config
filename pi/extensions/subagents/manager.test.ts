@@ -92,8 +92,9 @@ test("stub subagent completes and delivers a final result", async () => {
     );
     assert.equal(snap.route.role, "coder");
     assert.equal(snap.route.tier, "standard");
-    assert.equal(snap.route.model, "sonnet");
-    assert.equal(snap.route.reasoningEffort, "high");
+    assert.equal(snap.route.strategy, "inherit");
+    assert.equal(snap.route.model, undefined);
+    assert.equal(snap.route.reasoningEffort, undefined);
     assert.equal(snap.status, "running");
     assert.equal(snap.backend, "claude");
     assert.ok(snap.meta.sessionFilePath);

@@ -50,8 +50,8 @@ lokala modeller lever i `pi/` — se `pi/README.md`.
 ./install.sh --auto-approve   # explicit opt-in; kräver grönt agent-safety doctor
 ```
 
-Scriptet symlinkar instruktionsfilerna, lägger skills i `~/.claude/skills/`,
-`~/.codex/skills/` och `~/.hermes/skills/`, tar bort den pensionerade router-hooken
+Scriptet symlinkar instruktionsfilerna, lägger skills i `~/.claude/skills/` och
+`~/.codex/skills/`, tar bort den pensionerade router-hooken
 från `~/.claude/settings.json` (med `jq`; annars skrivs en manuell instruktion ut),
 installerar katastrofhooken och länkar den repoägda Pi-konfigurationen till
 `~/.pi/agent/`. Finns `omp` (Oh My Pi) installerat länkas `pi/models.json` även till
@@ -65,44 +65,17 @@ Det **bootstrappar** också verktygen configen förutsätter (om de saknas): ins
 Node/npm (via Homebrew), Pi (via `pi.dev/install.sh`) och Node-beroendena för våra
 Pi-extensions. Stäng av med `--no-bootstrap`.
 
-### Hermes som utvecklingskoordinator
+### Utvecklingskoordinering genom Orca
 
-Hermes äger koordineringen av utvecklingsuppdrag men inte källkodsarbetet. Den
-repoägda skillen `orca-development-orchestrator` instruerar Hermes att samla
-kontrollplanskontext, preflighta Orca och safety-policyn, skicka avgränsade
-worker-kontrakt och verifiera test-, review- och QA-evidens. Pi, Codex eller Claude
-utför undersökning, design, implementation, felsökning, test, review och manuell QA i
-Orca-ägda worktrees. Rena kunskapsfrågor besvaras fortfarande direkt.
-
-Installern behåller kompatibilitetslänkarna i `~/.hermes/skills/` och länkar dessutom
-alla delade skills i den aktiva koordinatorprofilen. Målet väljs i denna ordning:
-
-1. `HERMES_HOME`, om variabeln är satt till en katalog strikt under användarens
-   hemkatalog (inte till `$HOME` självt). Relativa värden tolkas från `$HOME`;
-   absoluta värden används direkt.
-2. `~/.hermes/profiles/{active-profile}`, om `~/.hermes/active_profile` pekar ut en
-   befintlig profilkatalog.
-3. `~/.hermes` som fallback.
-
-Målet kan vara nytt, men dess längsta befintliga sökväg kanoniseras innan något
-skrivs. Symlänkar följs vid kontrollen och det slutliga målet måste vara `$HOME` eller
-ligga under `$HOME`; ett explicit `HERMES_HOME` måste dessutom vara en strikt
-underkatalog. Ett `HERMES_HOME` eller en befintlig profillsymlänk som leder utanför
-hemkatalogen avvisas. Profilnamnet måste vara en enda komponent med bokstäver, siffror,
-punkt, understreck eller bindestreck, men får inte vara `.` eller `..`. Ogiltiga namn
-och saknade profilkataloger ger fallback till `~/.hermes`.
-
-Endast den valda profilen får det marköravgränsade, repoägda koordinationsblocket i
-`SOUL.md`. Befintlig personlighet behålls. En tidsstämplad `SOUL.md.bak-*` skapas bara
-när en befintlig fil faktiskt behöver ändras; en identisk ominstallation skapar ingen
-backup. Filens befintliga behörighetsläge behålls vid omskrivning. Safety-hook och vald
-permission-profil installeras innan koordinatormålet hanteras, så ett avvisat mål eller
-ett felaktigt `SOUL.md` lämnar säkerhetskopplingen på plats även när installern avslutas
-med fel. Ett `SOUL.md` som är en symlänk avvisas också utan att länken eller dess mål
-ändras. Om en befintlig personlighet saknar avslutande radbrytning lägger installationen
-in en som avskiljare; den radbrytningen blir kvar efter avinstallation som en avsiktlig
-round-trip-normalisering. `--dry-run` visar både profilmål, skill-länkar, backup och
-SOUL-merge utan att ändra dem.
+Den koordinerande agentsessionen äger koordineringen av utvecklingsuppdrag men inte
+källkodsarbetet. Den repoägda skillen `orca-development-orchestrator` instruerar
+koordinatorn att samla kontrollplanskontext, preflighta Orca och safety-policyn,
+skicka avgränsade worker-kontrakt och verifiera test-, review- och QA-evidens.
+Pi-workers (lokala Qwen-modeller eller OpenRouter-frontier) utför undersökning,
+design, implementation, felsökning, test, review och manuell QA i Orca-ägda
+worktrees. Rena kunskapsfrågor besvaras fortfarande
+direkt. Arbetsuppgifter spåras som Markdown-filer i develop-vaultet under
+`Projects/{projekt}/tasks|planned|done`, inte i Linear.
 
 ## Avinstallera
 
@@ -113,17 +86,9 @@ SOUL-merge utan att ändra dem.
 ```
 
 Avinstallern är konservativ: den tar bort symlänkar/config-rader som pekar på detta
-repo, söker igenom `~/.hermes` och alla säkert resolverade kataloger under
-`~/.hermes/profiles/`, och tar bara bort det marköravgränsade koordinatorblocket och
-repoägda skill-länkar. Därmed städas även profiler som var aktiva vid en tidigare
-installation. Ett explicit koordinatorhem utanför dessa standardplatser återupptäcks
-bara om samma `HERMES_HOME` skickas till avinstallationen. All annan
-Hermes-personlighet, främmande skill-länkar och alla backupfiler behålls. En felaktigt
-markerad eller symlänkad `SOUL.md` lämnas orörd utan att stoppa konservativ städning i
-övriga profiler. En tom `SOUL.md` och tomma `skills/`-kataloger kan därför bli kvar;
-avinstallern tar konservativt bort repoägt innehåll men inte artefakter som den inte
-säkert kan tillskriva repot. Den raderar inte repot, Pi-autentisering,
-sessionshistorik eller externa verktyg som Node/Pi.
+repo och repoägda skill-länkar, men inte främmande skill-länkar eller backupfiler.
+Den raderar inte repot, Pi-autentisering, sessionshistorik eller externa verktyg som
+Node/Pi.
 
 Repoet innehåller fokuserade skills för bland annat TDD, implementation, diagnostik,
 prototyper, grillning, domänmodellering, PRD:er, issues, review och QA. Installern
@@ -203,12 +168,17 @@ får aktiveras.
 - `CLAUDE.md`, `GEMINI.md` — tunna pekare (`@./AGENTS.md`) för manuell kopiering om du
   inte vill symlinka.
 - `preferences.md` — mina stående preferenser; preference-oracle svarar utifrån denna. Fyll i den.
-- `hermes/coordinator-soul.md` — det marköravgränsade aktiveringsblocket för den
-  aktiva Hermes-koordinatorprofilen.
-- `skills/orca-development-orchestrator/SKILL.md` — Hermes-specifik procedur för
+- `skills/orca-development-orchestrator/SKILL.md` — koordinatorprocedur för
   delegerad utveckling genom Orca.
-- `skills/spec-with-orca/SKILL.md` — Hermes-ledd specifikationsintervju där
+- `skills/spec-with-orca/SKILL.md` — koordinatorledd specifikationsintervju där
   kodbasundersökning och designsondering delegeras till Orca-workers.
+- `REVIEW.md` — review-policyn (tre pass: bugs, security, compliance) som agentiska
+  reviewers följer; fallback för repos utan egen `REVIEW.md`.
+- `agents/` — repoägda Claude Code-subagents (`verifier`, `researcher`,
+  `simplifier`); installern länkar dem till `~/.claude/agents/`.
+- `evals/` — principbaserade evals (deterministiska + DeepEval G-Eval) som
+  regressionstestar agentkonfigurationen; kör `./evals/run.sh` vid ändringar av
+  AGENTS.md, skills, hooks eller registries.
 - `skills/complexity-router/SKILL.md` — router som riktig skill där harnesset stödjer det.
 - `skills/model-routing/SKILL.md` — roll/tier-policy och ansvarsfördelning vid dispatch/spawn.
 - `skills/goal-watcher/SKILL.md` — drift-väktare för autonoma körningar.

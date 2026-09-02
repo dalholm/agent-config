@@ -156,6 +156,7 @@ export function validateModelRoutingRegistry(value) {
         entry,
         target,
         `harnesses.${harness}.tiers.${tier}`,
+        tier,
       );
     }
     const roleOverrides =
@@ -184,6 +185,7 @@ export function validateModelRoutingRegistry(value) {
           entry,
           target,
           `harnesses.${harness}.roleOverrides.${role}.${tier}`,
+          tier,
         );
       }
     }
@@ -239,10 +241,6 @@ export function validateModelRoutingRegistry(value) {
       harnesses[harness].tiers?.[tier];
     if (!target)
       fail(`automatic route "${key}" has no binding on harness "${harness}"`);
-    const provider = target.provider;
-    if (!provider || !providers[provider]?.local) {
-      fail(`automatic route "${key}" must resolve to a local provider`);
-    }
   }
 
   const independentReview = record(
@@ -256,36 +254,57 @@ export function validateModelRoutingRegistry(value) {
   const knownFamilies = new Set(
     Object.values(providers).map((provider) => provider.family),
   );
-  for (const [authorFamily, reviewerHarnessValue] of Object.entries(
-    reviewMap,
-  )) {
-    const reviewerHarness = string(
-      reviewerHarnessValue,
-      `dispatch.independentReview.byAuthorProviderFamily.${authorFamily}`,
-    );
+  for (const [authorFamily, reviewerValue] of Object.entries(reviewMap)) {
+    const path = `dispatch.independentReview.byAuthorProviderFamily.${authorFamily}`;
     if (!knownFamilies.has(authorFamily))
       fail(
         `independent review references unknown provider family "${authorFamily}"`,
       );
-    if (!harnesses[reviewerHarness])
-      fail(
-        `independent review references unknown reviewer harness "${reviewerHarness}"`,
-      );
-    if (harnesses[reviewerHarness].providerFamily === authorFamily) {
-      fail(
-        `independent review for provider family "${authorFamily}" must use a different provider family`,
-      );
+    // A review target is either a harness name whose own deep binding is used,
+    // or an explicit { harness, provider, model } lane (needed when a single
+    // hybrid harness such as Pi carries several provider families).
+    let reviewerHarness;
+    let reviewTarget;
+    if (typeof reviewerValue === "string") {
+      reviewerHarness = reviewerValue;
+      if (!harnesses[reviewerHarness])
+        fail(
+          `independent review references unknown reviewer harness "${reviewerHarness}"`,
+        );
+      if (harnesses[reviewerHarness].providerFamily === authorFamily) {
+        fail(
+          `independent review for provider family "${authorFamily}" must use a different provider family`,
+        );
+      }
+      reviewTarget =
+        harnesses[reviewerHarness].roleOverrides?.reviewer?.deep ??
+        harnesses[reviewerHarness].tiers?.deep;
+      if (!reviewTarget)
+        fail(
+          `independent reviewer harness "${reviewerHarness}" has no deep binding`,
+        );
+    } else {
+      const entry = record(reviewerValue, path);
+      reviewerHarness = string(entry.harness, `${path}.harness`);
+      if (!harnesses[reviewerHarness])
+        fail(
+          `independent review references unknown reviewer harness "${reviewerHarness}"`,
+        );
+      reviewTarget = {
+        provider: string(entry.provider, `${path}.provider`),
+        model: string(entry.model, `${path}.model`),
+      };
+      if (!providers[reviewTarget.provider])
+        fail(`${path}.provider must reference a known provider`);
+      if (providers[reviewTarget.provider].family === authorFamily) {
+        fail(
+          `independent review for provider family "${authorFamily}" must use a different provider family`,
+        );
+      }
     }
-    const reviewTarget =
-      harnesses[reviewerHarness].roleOverrides?.reviewer?.deep ??
-      harnesses[reviewerHarness].tiers?.deep;
-    if (!reviewTarget)
-      fail(
-        `independent reviewer harness "${reviewerHarness}" has no deep binding`,
-      );
     if (!reviewTarget.provider || providers[reviewTarget.provider]?.local) {
       fail(
-        `independent reviewer harness "${reviewerHarness}" must use a frontier provider`,
+        `independent reviewer for "${authorFamily}" must use a frontier provider`,
       );
     }
   }
@@ -293,13 +312,26 @@ export function validateModelRoutingRegistry(value) {
   return registry;
 }
 
-function validateHarnessTarget(registry, harness, harnessConfig, target, path) {
+function validateHarnessTarget(
+  registry,
+  harness,
+  harnessConfig,
+  target,
+  path,
+  tier,
+) {
   const provider = target.provider;
   if (!provider || !registry.providers[provider]) {
     fail(`${path}.provider must reference a known provider`);
   }
   const providerConfig = registry.providers[provider];
-  if (harnessConfig.strategy === "hybrid" && !providerConfig.local) {
+  // Hybrid harnesses bind local workers; only the deep tier may escalate to an
+  // approved remote frontier provider (Infra.md routing policy).
+  if (
+    harnessConfig.strategy === "hybrid" &&
+    !providerConfig.local &&
+    tier !== "deep"
+  ) {
     fail(`harnesses.${harness} strategy "hybrid" must use a local provider`);
   }
   if (
@@ -426,25 +458,37 @@ export function resolveDispatchRoute(registry, options) {
     if (!knownFamilies.has(authorProviderFamily)) {
       fail(`unknown reviewOfProviderFamily "${authorProviderFamily}"`);
     }
-    const reviewerHarness =
+    const reviewerValue =
       registry.dispatch.independentReview.byAuthorProviderFamily[
         authorProviderFamily
       ];
-    if (!reviewerHarness) {
+    if (!reviewerValue) {
       fail(
         `no independent review route for provider family "${authorProviderFamily}"`,
       );
     }
+    const reviewerHarness =
+      typeof reviewerValue === "string" ? reviewerValue : reviewerValue.harness;
     if (options.harness && options.harness !== reviewerHarness) {
       fail(
         `independent review of "${options.reviewOfHarness}" must use "${reviewerHarness}", not "${options.harness}"`,
       );
     }
-    const reviewRoute = resolveModelRoute(registry, {
+    let reviewRoute = resolveModelRoute(registry, {
       harness: reviewerHarness,
       role,
       tier,
     });
+    if (typeof reviewerValue !== "string") {
+      // Explicit review lane: pin the reviewer provider/model from the map so a
+      // multi-family harness reviews with a family other than the author's.
+      reviewRoute = {
+        ...reviewRoute,
+        provider: reviewerValue.provider,
+        model: reviewerValue.model,
+        providerFamily: registry.providers[reviewerValue.provider].family,
+      };
+    }
     if (reviewRoute.providerFamily === authorProviderFamily) {
       fail("independent review must use a different provider family");
     }
@@ -457,10 +501,6 @@ export function resolveDispatchRoute(registry, options) {
   }
   if (options.reviewOfHarness || options.reviewOfProviderFamily) {
     fail("review provenance is only valid for reviewer routes");
-  }
-
-  if (role === "scout" && options.harness && options.harness !== "pi") {
-    fail("scout routes must use the local Pi worker");
   }
 
   if (options.harness) {

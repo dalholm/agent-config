@@ -21,27 +21,33 @@ function task(overrides: Partial<SpawnTask> = {}): SpawnTask {
 }
 
 test("bindSpawnTask resolves the logical profile before backend launch", () => {
-  const bound = bindSpawnTask("codex", task());
+  const bound = bindSpawnTask("pi", task());
 
-  assert.equal(bound.model, "gpt-5.6-sol");
-  assert.equal(bound.reasoningEffort, "high");
+  assert.equal(bound.model, "qwen3.6-35b");
   assert.deepEqual(bound.route, {
-    harness: "codex",
+    harness: "pi",
     role: "coder",
     tier: "standard",
-    strategy: "explicit",
-    providerFamily: "openai-codex",
-    provider: "openai-codex",
-    model: "gpt-5.6-sol",
-    reasoningEffort: "high",
+    strategy: "hybrid",
+    providerFamily: "local",
+    provider: "qwen36",
+    model: "qwen3.6-35b",
     modelSource: "registry",
-    reasoningSource: "registry",
+    reasoningSource: "inherit",
   });
+});
+
+test("bindSpawnTask escalates deep coder work to the frontier provider", () => {
+  const bound = bindSpawnTask("pi", task({ tier: "deep" }));
+
+  assert.equal(bound.route.provider, "moonshot");
+  assert.equal(bound.model, "moonshotai/kimi-k3");
+  assert.equal(bound.route.providerFamily, "moonshot");
 });
 
 test("bindSpawnTask preserves explicit model and effort overrides", () => {
   const bound = bindSpawnTask(
-    "claude",
+    "pi",
     task({ model: "custom-alias", reasoningEffort: "minimal" }),
   );
 
@@ -55,90 +61,81 @@ test("bindSpawnTask uses the explicit Pi harness for a local scout", () => {
   const bound = bindSpawnTask("pi", task({ role: "scout", tier: "fast" }));
 
   assert.equal(bound.route.harness, "pi");
-  assert.equal(bound.model, "qwen3.8-27b");
+  assert.equal(bound.model, "qwen3.6-35b");
 });
 
 test("bindSpawnTask records the inherited provider family for Pi work", () => {
   const bound = bindSpawnTask(
     "pi",
     task({
+      role: "researcher",
       parent: {
         ...parent,
-        inheritedModel: { provider: "anthropic", id: "sonnet" },
+        inheritedModel: { provider: "omlx", id: "qwen3.8-27b" },
       },
     }),
   );
 
-  assert.equal(bound.route.providerFamily, "anthropic");
-});
-
-test("bindSpawnTask records a valid independent review author", () => {
-  const bound = bindSpawnTask(
-    "claude",
-    task({
-      role: "reviewer",
-      tier: "deep",
-      reviewOfHarness: "codex",
-    }),
-  );
-  assert.equal(bound.route.reviewOfHarness, "codex");
-  assert.equal(bound.route.provider, "anthropic");
+  assert.equal(bound.route.providerFamily, "local");
 });
 
 test("bindSpawnTask requires author provider provenance for Pi reviews", () => {
   assert.throws(
     () =>
       bindSpawnTask(
-        "claude",
+        "pi",
         task({ role: "reviewer", tier: "deep", reviewOfHarness: "pi" }),
       ),
     /reviewOfProviderFamily.*required/i,
   );
-
-  const bound = bindSpawnTask(
-    "codex",
-    task({
-      role: "reviewer",
-      tier: "deep",
-      reviewOfHarness: "pi",
-      reviewOfProviderFamily: "anthropic",
-    }),
-  );
-  assert.equal(bound.route.reviewOfProviderFamily, "anthropic");
-  assert.equal(bound.route.provider, "openai-codex");
 });
 
-test("bindSpawnTask rejects reviewer overrides and non-Pi scouts", () => {
+test("bindSpawnTask binds the review lane's cross-family model", () => {
+  for (const [family, expectedProvider, expectedModel] of [
+    ["local", "moonshot", "moonshotai/kimi-k3"],
+    ["moonshot", "zai", "z-ai/glm-5.3"],
+    ["zai", "moonshot", "moonshotai/kimi-k3"],
+  ] as const) {
+    const bound = bindSpawnTask(
+      "pi",
+      task({
+        role: "reviewer",
+        tier: "deep",
+        reviewOfHarness: "pi",
+        reviewOfProviderFamily: family,
+      }),
+    );
+    assert.equal(bound.route.provider, expectedProvider);
+    assert.equal(bound.model, expectedModel);
+    assert.notEqual(bound.route.providerFamily, family);
+    assert.equal(bound.route.reviewOfProviderFamily, family);
+  }
+});
+
+test("bindSpawnTask rejects reviewer model and reasoning overrides", () => {
   assert.throws(
     () =>
       bindSpawnTask(
-        "claude",
+        "pi",
         task({
           role: "reviewer",
           tier: "deep",
-          reviewOfHarness: "codex",
+          reviewOfHarness: "pi",
+          reviewOfProviderFamily: "local",
           reasoningEffort: "low",
         }),
       ),
     /reviewer.*overrides/i,
   );
-  assert.throws(
-    () => bindSpawnTask("codex", task({ role: "scout", tier: "fast" })),
-    /scout.*local Pi/i,
-  );
 });
 
-test("bindSpawnTask rejects review by the author harness", () => {
+test("bindSpawnTask rejects review provenance on non-reviewer roles", () => {
   assert.throws(
     () =>
       bindSpawnTask(
-        "codex",
-        task({
-          role: "reviewer",
-          tier: "deep",
-          reviewOfHarness: "codex",
-        }),
+        "pi",
+        task({ role: "researcher", reviewOfHarness: "pi" }),
       ),
-    /independent review.*claude/i,
+    /review provenance.*reviewer routes/i,
   );
 });

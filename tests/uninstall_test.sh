@@ -27,8 +27,7 @@ test -L "$test_home/.config/agent-config/model-routing.json"
 test -L "$test_home/.local/bin/agent-model-route"
 test -L "$test_home/.config/agent-config/safety-policy.json"
 test -L "$test_home/.local/bin/agent-safety"
-test -L "$test_home/.hermes/skills/complexity-router"
-test -L "$test_home/.hermes/skills/model-routing"
+test -L "$test_home/.claude/agents/verifier.md"
 test -L "$test_home/.config/opencode/AGENTS.md"
 test -L "$test_home/.pi/agent/node_modules"
 
@@ -51,14 +50,14 @@ jq -e --arg command "$repo/hooks/deny-dangerous.sh" '
 
 installed_route="$(
   HOME="$test_home" "$test_home/.local/bin/agent-model-route" \
-    --harness codex \
+    --harness pi \
     --role coder \
     --tier standard \
     --format json
 )"
 node -e '
 const route = JSON.parse(process.argv[1]);
-if (route.model !== "gpt-5.6-sol") {
+if (route.model !== "qwen3.6-35b") {
   throw new Error("installed resolver did not load the canonical registry");
 }
 ' "$installed_route"
@@ -151,8 +150,7 @@ test ! -e "$test_home/.config/agent-config/model-routing.json"
 test ! -e "$test_home/.local/bin/agent-model-route"
 test ! -e "$test_home/.config/agent-config/safety-policy.json"
 test ! -e "$test_home/.local/bin/agent-safety"
-test ! -e "$test_home/.hermes/skills/complexity-router"
-test ! -e "$test_home/.hermes/skills/model-routing"
+test ! -e "$test_home/.claude/agents/verifier.md"
 test ! -e "$test_home/.config/opencode/AGENTS.md"
 test ! -e "$test_home/.pi/agent/node_modules"
 

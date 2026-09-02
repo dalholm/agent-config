@@ -9,248 +9,183 @@ import { pathToFileURL } from "node:url";
 
 const repo = process.argv[1];
 const routing = await import(pathToFileURL(`${repo}/scripts/model-routing.mjs`));
-const route = routing.resolveModelRoute(routing.modelRoutingRegistry, {
-  harness: "codex",
+const registry = routing.modelRoutingRegistry;
+
+// Daily driver: routine Pi work binds the local qwen36 worker.
+for (const [role, tier] of [["scout", "fast"], ["coder", "fast"], ["coder", "standard"]]) {
+  const route = routing.resolveModelRoute(registry, { harness: "pi", role, tier });
+  assert.equal(route.provider, "qwen36");
+  assert.equal(route.model, "qwen3.6-35b");
+}
+
+// Deep work escalates to the approved OpenRouter frontier models.
+const deepCoder = routing.resolveModelRoute(registry, {
+  harness: "pi",
   role: "coder",
-  tier: "standard",
+  tier: "deep",
 });
-assert.equal(route.model, "gpt-5.6-sol");
-const localScout = routing.resolveDispatchRoute(routing.modelRoutingRegistry, {
+assert.equal(deepCoder.provider, "moonshot");
+assert.equal(deepCoder.model, "moonshotai/kimi-k3");
+const deepResearcher = routing.resolveModelRoute(registry, {
+  harness: "pi",
+  role: "researcher",
+  tier: "deep",
+});
+assert.equal(deepResearcher.provider, "zai");
+
+// Automatic dispatch resolves through the Pi harness.
+const fastScout = routing.resolveDispatchRoute(registry, {
   role: "scout",
   tier: "fast",
 });
-assert.equal(localScout.harness, "pi");
-assert.equal(localScout.provider, "omlx");
-assert.equal(localScout.model, "qwen3.8-27b");
-assert.equal(localScout.selection, "automatic");
-assert.throws(
-  () => routing.resolveDispatchRoute(routing.modelRoutingRegistry, {
-    harness: "codex",
-    role: "scout",
-    tier: "fast",
-  }),
-  /scout.*local Pi/i,
-);
-const codexReview = routing.resolveDispatchRoute(routing.modelRoutingRegistry, {
-  role: "reviewer",
-  tier: "deep",
-  reviewOfHarness: "codex",
-});
-assert.equal(codexReview.harness, "claude");
-assert.equal(codexReview.provider, "anthropic");
-assert.equal(codexReview.selection, "independent-review");
-assert.equal(codexReview.providerFamily, "anthropic");
-assert.throws(
-  () => routing.resolveDispatchRoute(routing.modelRoutingRegistry, {
-    role: "reviewer",
-    tier: "fast",
-    reviewOfHarness: "codex",
-  }),
-  /reviewer.*deep/i,
-);
-assert.throws(
-  () => routing.resolveDispatchRoute(routing.modelRoutingRegistry, {
-    harness: "codex",
+assert.equal(fastScout.harness, "pi");
+assert.equal(fastScout.provider, "qwen36");
+assert.equal(fastScout.selection, "automatic");
+
+// Independent review crosses provider families: Kimi and GLM review each
+// other, and either reviews local Qwen work.
+const expectations = [
+  ["local", "moonshot", "moonshotai/kimi-k3"],
+  ["moonshot", "zai", "z-ai/glm-5.3"],
+  ["zai", "moonshot", "moonshotai/kimi-k3"],
+];
+for (const [family, provider, model] of expectations) {
+  const review = routing.resolveDispatchRoute(registry, {
     role: "reviewer",
     tier: "deep",
-    reviewOfHarness: "codex",
-  }),
-  /independent review.*claude/i,
-);
+    reviewOfHarness: "pi",
+    reviewOfProviderFamily: family,
+  });
+  assert.equal(review.harness, "pi");
+  assert.equal(review.provider, provider);
+  assert.equal(review.model, model);
+  assert.equal(review.selection, "independent-review");
+  assert.notEqual(review.providerFamily, family);
+}
 assert.throws(
-  () => routing.resolveDispatchRoute(routing.modelRoutingRegistry, {
-    role: "reviewer",
-    tier: "deep",
-  }),
-  /reviewOfHarness.*required/,
-);
-assert.throws(
-  () => routing.validateModelRoutingRegistry({ schemaVersion: 2 }),
-  /defaultRoute/,
-);
-const malformed = structuredClone(routing.modelRoutingRegistry);
-malformed.harnesses.codex.tiers.fast.reasoning = "limitless";
-assert.throws(
-  () => routing.validateModelRoutingRegistry(malformed),
-  /unsupported reasoning effort "limitless"/,
-);
-const unsafeInherit = structuredClone(routing.modelRoutingRegistry);
-unsafeInherit.harnesses.pi.strategy = "inherit";
-unsafeInherit.harnesses.pi.tiers = {
-  standard: {
-    provider: "paid-provider",
-    model: "paid-model",
-    reasoning: "high",
-  },
-};
-assert.throws(
-  () => routing.validateModelRoutingRegistry(unsafeInherit),
-  /inherit.*must not define explicit bindings/,
-);
-const unsafeHybrid = structuredClone(routing.modelRoutingRegistry);
-unsafeHybrid.harnesses.pi.roleOverrides.scout.fast = {
-  provider: "anthropic",
-  model: "haiku",
-};
-assert.throws(
-  () => routing.validateModelRoutingRegistry(unsafeHybrid),
-  /hybrid.*local provider/i,
-);
-const unsafeAutomatic = structuredClone(routing.modelRoutingRegistry);
-unsafeAutomatic.dispatch.automaticRoutes[0].harness = "codex";
-assert.throws(
-  () => routing.validateModelRoutingRegistry(unsafeAutomatic),
-  /automatic route.*local provider/i,
-);
-assert.throws(
-  () => routing.resolveDispatchRoute(routing.modelRoutingRegistry, {
+  () => routing.resolveDispatchRoute(registry, {
     role: "reviewer",
     tier: "deep",
     reviewOfHarness: "pi",
   }),
   /reviewOfProviderFamily.*required/i,
 );
-const localPiReview = routing.resolveDispatchRoute(routing.modelRoutingRegistry, {
-  role: "reviewer",
-  tier: "deep",
-  reviewOfHarness: "pi",
-  reviewOfProviderFamily: "local",
-});
-assert.equal(localPiReview.harness, "claude");
-assert.equal(localPiReview.providerFamily, "anthropic");
-const inheritedClaudePiReview = routing.resolveDispatchRoute(routing.modelRoutingRegistry, {
-  role: "reviewer",
-  tier: "deep",
-  reviewOfHarness: "pi",
-  reviewOfProviderFamily: "anthropic",
-});
-assert.equal(inheritedClaudePiReview.harness, "codex");
-assert.equal(inheritedClaudePiReview.providerFamily, "openai-codex");
 assert.throws(
-  () => routing.resolveModelRoute(unsafeInherit, {
-    harness: "pi",
-    role: "coder",
-    tier: "standard",
+  () => routing.resolveDispatchRoute(registry, {
+    role: "reviewer",
+    tier: "fast",
+    reviewOfHarness: "pi",
+    reviewOfProviderFamily: "local",
   }),
+  /reviewer.*deep/i,
+);
+assert.throws(
+  () => routing.resolveDispatchRoute(registry, {
+    role: "reviewer",
+    tier: "deep",
+  }),
+  /reviewOfHarness.*required/,
+);
+
+// Registry validation guards.
+assert.throws(
+  () => routing.validateModelRoutingRegistry({ schemaVersion: 2 }),
+  /defaultRoute/,
+);
+const malformed = structuredClone(registry);
+malformed.harnesses.pi.roleOverrides.coder.fast.reasoning = "limitless";
+assert.throws(
+  () => routing.validateModelRoutingRegistry(malformed),
+  /unsupported reasoning effort "limitless"/,
+);
+const unsafeInherit = structuredClone(registry);
+unsafeInherit.harnesses.pi.strategy = "inherit";
+assert.throws(
+  () => routing.validateModelRoutingRegistry(unsafeInherit),
   /inherit.*must not define explicit bindings/,
 );
-const unsafePreset = structuredClone(routing.modelRoutingRegistry);
-unsafePreset.harnesses.hermes.tiers = {
-  standard: {
-    provider: "paid-provider",
-    model: "paid-model",
-    reasoning: "high",
+
+// Hybrid bindings below deep must stay local.
+const unsafeHybrid = structuredClone(registry);
+unsafeHybrid.harnesses.pi.roleOverrides.scout.fast = {
+  provider: "zai",
+  model: "z-ai/glm-5.3",
+};
+assert.throws(
+  () => routing.validateModelRoutingRegistry(unsafeHybrid),
+  /hybrid.*local provider/i,
+);
+const remoteMid = structuredClone(registry);
+remoteMid.harnesses.pi.roleOverrides.coder.standard = {
+  provider: "moonshot",
+  model: "moonshotai/kimi-k3",
+};
+assert.throws(
+  () => routing.validateModelRoutingRegistry(remoteMid),
+  /hybrid.*local provider/i,
+);
+
+// The review map must stay cross-family and frontier-backed.
+const selfReview = structuredClone(registry);
+selfReview.dispatch.independentReview.byAuthorProviderFamily.moonshot = {
+  harness: "pi",
+  provider: "moonshot",
+  model: "moonshotai/kimi-k3",
+};
+assert.throws(
+  () => routing.validateModelRoutingRegistry(selfReview),
+  /different provider family/,
+);
+const localReview = structuredClone(registry);
+localReview.dispatch.independentReview.byAuthorProviderFamily.moonshot = {
+  harness: "pi",
+  provider: "omlx",
+  model: "qwen3.8-27b",
+};
+assert.throws(
+  () => routing.validateModelRoutingRegistry(localReview),
+  /frontier provider/,
+);
+
+// Preset-strategy harnesses may not define tier or role bindings.
+const unsafePreset = structuredClone(registry);
+unsafePreset.harnesses.synthetic = {
+  strategy: "preset",
+  providerFamily: "zai",
+  presetBindings: {
+    fast: { profile: "fast", provider: "zai", model: "z-ai/glm-5.3" },
+  },
+  tiers: {
+    standard: { provider: "zai", model: "z-ai/glm-5.3" },
   },
 };
 assert.throws(
-  () => routing.resolveModelRoute(unsafePreset, {
-    harness: "hermes",
-    role: "researcher",
-    tier: "standard",
-  }),
+  () => routing.validateModelRoutingRegistry(unsafePreset),
   /preset.*must not define tier or role bindings/,
 );
 ' "$repo"
 
-codex_route="$(
-  node "$repo/scripts/resolve-model-route.mjs" \
-    --harness codex \
-    --role researcher \
-    --tier standard \
-    --format json
-)"
-
-node -e '
-const route = JSON.parse(process.argv[1]);
-if (route.role !== "researcher") throw new Error("role was not preserved");
-if (route.tier !== "standard") throw new Error("tier was not preserved");
-if (route.harness !== "codex") throw new Error("harness was not preserved");
-if (route.provider !== "openai-codex") throw new Error("Codex provider was not resolved");
-if (route.model !== "gpt-5.6-sol") throw new Error("Codex standard model was not resolved");
-if (route.reasoning !== "high") throw new Error("Codex standard reasoning was not resolved");
-' "$codex_route"
-
-codex_designer_route="$(
-  node "$repo/scripts/resolve-model-route.mjs" \
-    --harness codex \
-    --role designer \
-    --tier standard \
-    --format json
-)"
-
-node -e '
-const route = JSON.parse(process.argv[1]);
-if (route.model !== "gpt-5.6-terra") {
-  throw new Error("Codex designer override was not resolved");
-}
-' "$codex_designer_route"
-
-claude_route="$(
-  node "$repo/scripts/resolve-model-route.mjs" \
-    --harness claude \
-    --role researcher \
-    --tier standard \
-    --format json
-)"
-
-node -e '
-const route = JSON.parse(process.argv[1]);
-if (route.harness !== "claude") throw new Error("Claude harness was not preserved");
-if (route.provider !== "anthropic") throw new Error("Claude provider was not resolved");
-if (route.model !== "sonnet") throw new Error("Claude standard alias was not resolved");
-if (route.reasoning !== "high") throw new Error("Claude standard effort was not resolved");
-' "$claude_route"
-
-hermes_designer_route="$(
-  node "$repo/scripts/resolve-model-route.mjs" \
-    --harness hermes \
-    --preset designer \
-    --format json
-)"
-
-node -e '
-const route = JSON.parse(process.argv[1]);
-if (route.preset !== "designer") throw new Error("Hermes preset was not preserved");
-if (route.role !== "designer") throw new Error("Hermes preset role was not expanded");
-if (route.tier !== "standard") throw new Error("Hermes preset tier was not expanded");
-if (route.strategy !== "preset") throw new Error("Hermes did not use preset routing");
-if (route.profile !== "designer") throw new Error("Hermes profile was not resolved");
-if (route.model !== "gpt-5.6-terra") throw new Error("Hermes profile model was not resolved");
-' "$hermes_designer_route"
-
-routing_catalog="$(
-  node "$repo/scripts/resolve-model-route.mjs" \
-    --list \
-    --format json
-)"
-
-node -e '
-const catalog = JSON.parse(process.argv[1]);
-for (const role of ["generalist", "researcher", "coder", "designer", "reviewer", "orchestrator"]) {
-  if (!catalog.roles.includes(role)) throw new Error(`missing role ${role}`);
-}
-if (!catalog.roles.includes("scout")) throw new Error("missing role scout");
-for (const tier of ["fast", "standard", "deep"]) {
-  if (!catalog.tiers.includes(tier)) throw new Error(`missing tier ${tier}`);
-}
-for (const preset of ["fast", "coder", "designer", "thinker"]) {
-  if (!catalog.presets.includes(preset)) throw new Error(`missing preset ${preset}`);
-}
-for (const harness of ["claude", "codex", "gemini", "hermes", "opencode", "pi"]) {
-  if (!catalog.harnesses.includes(harness)) throw new Error(`missing harness ${harness}`);
-}
-if (catalog.bindings.codex.tiers.standard.model !== "gpt-5.6-sol") {
-  throw new Error("catalog does not expose Codex bindings");
-}
-if (catalog.bindings.pi.strategy !== "hybrid") {
-  throw new Error("catalog does not expose hybrid local-worker strategy");
-}
-' "$routing_catalog"
-
-pi_route="$(
+pi_coder_route="$(
   node "$repo/scripts/resolve-model-route.mjs" \
     --harness pi \
     --role coder \
+    --tier standard \
+    --format json
+)"
+
+node -e '
+const route = JSON.parse(process.argv[1]);
+if (route.role !== "coder") throw new Error("role was not preserved");
+if (route.tier !== "standard") throw new Error("tier was not preserved");
+if (route.harness !== "pi") throw new Error("harness was not preserved");
+if (route.provider !== "qwen36") throw new Error("daily-driver provider was not resolved");
+if (route.model !== "qwen3.6-35b") throw new Error("daily-driver model was not resolved");
+' "$pi_coder_route"
+
+pi_inherit_route="$(
+  node "$repo/scripts/resolve-model-route.mjs" \
+    --harness pi \
+    --role researcher \
     --tier standard \
     --format json
 )"
@@ -261,7 +196,80 @@ if (route.strategy !== "hybrid") throw new Error("Pi did not preserve hybrid fal
 if ("provider" in route || "model" in route) {
   throw new Error("Pi silently selected an explicit provider");
 }
-' "$pi_route"
+' "$pi_inherit_route"
+
+escape_hatch_route="$(
+  node "$repo/scripts/resolve-model-route.mjs" \
+    --harness claude \
+    --role coder \
+    --tier standard \
+    --format json
+)"
+
+node -e '
+const route = JSON.parse(process.argv[1]);
+if (route.strategy !== "inherit") throw new Error("claude is not an inherit stub");
+if ("provider" in route || "model" in route) {
+  throw new Error("inherit stub must not carry model policy");
+}
+' "$escape_hatch_route"
+
+preset_route="$(
+  node "$repo/scripts/resolve-model-route.mjs" \
+    --harness pi \
+    --preset coder \
+    --format json
+)"
+
+node -e '
+const route = JSON.parse(process.argv[1]);
+if (route.preset !== "coder") throw new Error("preset was not preserved");
+if (route.role !== "coder") throw new Error("preset role was not expanded");
+if (route.tier !== "standard") throw new Error("preset tier was not expanded");
+if (route.model !== "qwen3.6-35b") throw new Error("preset binding was not resolved");
+' "$preset_route"
+
+review_route="$(
+  node "$repo/scripts/resolve-model-route.mjs" \
+    --role reviewer --tier deep \
+    --review-of-harness pi --review-of-provider-family moonshot \
+    --format json
+)"
+
+node -e '
+const route = JSON.parse(process.argv[1]);
+if (route.provider !== "zai") throw new Error("review lane provider was not pinned");
+if (route.model !== "z-ai/glm-5.3") throw new Error("review lane model was not pinned");
+if (route.providerFamily === "moonshot") throw new Error("review did not cross families");
+' "$review_route"
+
+routing_catalog="$(
+  node "$repo/scripts/resolve-model-route.mjs" \
+    --list \
+    --format json
+)"
+
+node -e '
+const catalog = JSON.parse(process.argv[1]);
+for (const role of ["generalist", "scout", "researcher", "coder", "designer", "reviewer", "orchestrator"]) {
+  if (!catalog.roles.includes(role)) throw new Error(`missing role ${role}`);
+}
+for (const tier of ["fast", "standard", "deep"]) {
+  if (!catalog.tiers.includes(tier)) throw new Error(`missing tier ${tier}`);
+}
+for (const preset of ["fast", "coder", "designer", "thinker"]) {
+  if (!catalog.presets.includes(preset)) throw new Error(`missing preset ${preset}`);
+}
+for (const harness of ["claude", "codex", "gemini", "opencode", "pi"]) {
+  if (!catalog.harnesses.includes(harness)) throw new Error(`missing harness ${harness}`);
+}
+if (catalog.bindings.pi.strategy !== "hybrid") {
+  throw new Error("catalog does not expose hybrid local-worker strategy");
+}
+if (catalog.bindings.pi.roleOverrides.coder.deep.provider !== "moonshot") {
+  throw new Error("catalog does not expose the frontier escalation binding");
+}
+' "$routing_catalog"
 
 assert_invalid_route() {
   local expected="$1" invalid_output invalid_status
@@ -284,16 +292,16 @@ assert_invalid_route() {
 }
 
 assert_invalid_route 'unknown role "fortune_teller"' \
-  --harness codex --role fortune_teller --tier standard
+  --harness pi --role fortune_teller --tier standard
 assert_invalid_route 'unknown tier "limitless"' \
-  --harness codex --role researcher --tier limitless
+  --harness pi --role researcher --tier limitless
 assert_invalid_route 'unknown harness "telegraph"' \
   --harness telegraph --role researcher --tier standard
 assert_invalid_route 'unknown preset "oracle"' \
-  --harness hermes --preset oracle
-assert_invalid_route 'harness "hermes" has no binding for tier "standard"' \
-  --harness hermes --role researcher --tier standard
+  --harness pi --preset oracle
 assert_invalid_route 'review provenance is only valid for reviewer routes' \
-  --harness hermes --preset designer --review-of-harness codex
+  --harness pi --preset designer --review-of-harness pi
 assert_invalid_route 'reviewer routes must use tier deep' \
-  --role reviewer --tier fast --review-of-harness codex
+  --role reviewer --tier fast --review-of-harness pi
+
+echo "model routing test passed"

@@ -24,7 +24,7 @@ test("in-process workflows reject reviewer routes that cannot be independent", (
   );
   assert.throws(
     () => bindWorkflowAgentRoute({ role: "scout", tier: "fast" }),
-    /local scout.*subagent_spawn/i,
+    /scout.*subagent_spawn/i,
   );
 });
 

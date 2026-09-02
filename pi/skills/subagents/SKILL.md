@@ -11,9 +11,10 @@ Each subagent is headless, has its own context window, cannot see the parent con
 
 **Harness:** `pi`
 **Prompt nicknames:** “pi”, “pi agent”, “pi subagent”
-**Best default:** Use the harness selected by the caller or Orca. `scout/fast` and
-`coder/fast` bind to local Qwen when dispatched through Pi. Pi inherits the parent
-model and thinking level when no local binding or explicit override applies.
+**Best default:** Use the harness selected by the caller or Orca. The registry
+routes `scout/fast` and `coder` up to `standard` to the local Qwen daily driver, and
+`deep` work to the approved OpenRouter frontier models. Pi inherits the parent model
+and thinking level when no registry binding or explicit override applies.
 
 Do not use models from the Anthropic provider even if one appears in the model list.
 

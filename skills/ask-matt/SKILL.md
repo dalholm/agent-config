@@ -14,14 +14,14 @@ A **flow** is a path through the skills. Most paths run along one **main flow**,
 
 The route most work travels. You have an idea and want it built.
 
-1. **`/spec-with-orca`** — when working through Hermes in a repository, sharpen the idea through `/grilling`, delegate repository facts and design probes through Orca, and write the approved master specification in Obsidian. Outside that flow, use `/grill-with-docs` for a repository-backed interview or `/grill-me` with no working directory.
+1. **`/spec-with-orca`** — when coordinating through Orca in a repository, sharpen the idea through `/grilling`, delegate repository facts and design probes through Orca, and write the approved master specification in Obsidian. Outside that flow, use `/grill-with-docs` for a repository-backed interview or `/grill-me` with no working directory.
 2. **Branch — can you settle every question from conversation and repository evidence?** `/spec-with-orca` delegates a throwaway Orca prototype when a state, business-logic, or UI question needs a runnable answer. In the standalone `/grill-with-docs` flow, bridge a prototype with **`/handoff`** in both directions (see Phase boundaries):
    - **`/handoff`** out, then open a fresh session against that file,
    - **`/prototype`** to answer the question with throwaway code,
    - **`/handoff`** back what you learned, and reference it from the original idea thread.
 3. **Branch — is this a multi-session build?**
-   - **Yes** → **`/to-issues`** splits the approved vault specification into tracer-bullet tickets with explicit blocking edges. Give each ticket and the specification path to the Hermes-Orca coordinator in a fresh context.
-   - **No** → ask Hermes to implement the approved specification through the normal Orca coordinator flow.
+   - **Yes** → **`/to-issues`** splits the approved specification into tracer-bullet tickets with explicit blocking edges. Give each ticket and the specification path to the Orca coordinator in a fresh context.
+   - **No** → implement the approved specification through the normal Orca coordinator flow.
 
    Either way, **`/implement`** builds each issue by driving **`/tdd`** internally — one red-green slice at a time — then closes out by running **`/review`**, a two-axis review (Standards + Spec) of the diff, before committing. Reach for **`/tdd`** on its own when you just want to build a concrete behaviour test-first without a full spec, and **`/review`** on its own whenever you want to review a branch or PR against a fixed point.
 

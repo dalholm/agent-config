@@ -69,12 +69,12 @@ agent-model-route --list
 Resolve before supplying an explicit child model:
 
 ```sh
-agent-model-route --harness codex --role coder --tier standard
-agent-model-route --harness claude --role researcher --tier deep
-agent-model-route --harness hermes --preset designer
+agent-model-route --harness pi --role coder --tier standard
+agent-model-route --harness pi --role researcher --tier deep
+agent-model-route --harness pi --preset coder
 agent-model-route --role scout --tier fast
-agent-model-route --role reviewer --tier deep --review-of-harness codex
 agent-model-route --role reviewer --tier deep --review-of-harness pi --review-of-provider-family local
+agent-model-route --role reviewer --tier deep --review-of-harness pi --review-of-provider-family moonshot
 ```
 
 If the installed command is unavailable, read the repository's `model-routing.json`.
@@ -84,17 +84,23 @@ The registry supports four strategies:
 
 - `explicit`: bind the logical route to a concrete provider, model, and reasoning
   effort.
-- `preset`: select only a real isolated harness profile. Hermes uses verified presets;
+- `preset`: select only a real isolated harness profile;
   do not manufacture unsupported role/tier combinations.
 - `inherit`: retain the active harness model and reasoning. Never reinterpret inherit
   as permission to route through a paid provider.
 - `hybrid`: use explicit local bindings for selected role/tier pairs and otherwise
-  inherit the active harness model. Every explicit hybrid binding is validated as a
-  local provider. Pi uses this for local Qwen workers.
+  inherit the active harness model. Explicit hybrid bindings are validated as local
+  providers, except the deep tier, which may escalate to an approved remote frontier
+  provider. Pi uses this for the local Qwen workers and frontier escalation.
 
-Orca owns automatic dispatch. It resolves `scout/fast` and `coder/fast` without a
-harness so the registry selects the local Pi/Qwen worker, then supplies that harness
-to the execution adapter. Generic spawn interfaces still require an explicit harness.
+Orca owns automatic dispatch, and all work runs through the Pi harness. The local
+`qwen36` daily driver on `spark` carries `scout/fast` and `coder` up to `standard`;
+deep work escalates to the approved OpenRouter frontier models (Kimi for
+implementation, GLM for research and design). Independent review resolves through
+the registry's review lanes — Kimi reviews local- and GLM-authored work, GLM reviews
+Kimi-authored work — so review always crosses provider families. Other harnesses
+(claude, codex, gemini, opencode) are inert inherit stubs kept only for explicit
+user choice. Generic spawn interfaces still require an explicit harness.
 
 Explicit user model or profile selection takes precedence, followed by capability and
 independence constraints, project overrides, the canonical registry binding, and then

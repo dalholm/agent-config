@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   assertIndependentReviewRoute,
   bindModelRoute,
+  bindReviewerRoute,
 } from "./model-routing.ts";
 
 test("Pi binds explicit local scout work to Qwen", () => {
@@ -14,74 +15,63 @@ test("Pi binds explicit local scout work to Qwen", () => {
       tier: "fast",
       strategy: "hybrid",
       providerFamily: "local",
-      provider: "omlx",
-      model: "qwen3.8-27b",
+      provider: "qwen36",
+      model: "qwen3.6-35b",
       modelSource: "registry",
       reasoningSource: "inherit",
     },
   );
 });
 
-test("independent review validation rejects the author harness", () => {
+test("Pi binds deep coder work to the frontier provider", () => {
+  const route = bindModelRoute({ harness: "pi", role: "coder", tier: "deep" });
+
+  assert.equal(route.provider, "moonshot");
+  assert.equal(route.model, "moonshotai/kimi-k3");
+  assert.equal(route.providerFamily, "moonshot");
+});
+
+test("independent review requires provenance and crosses families", () => {
   assert.throws(
     () =>
       assertIndependentReviewRoute({
-        harness: "codex",
+        harness: "pi",
         role: "reviewer",
         tier: "deep",
-        reviewOfHarness: "codex",
+        reviewOfHarness: "pi",
       }),
-    /independent review.*claude/i,
+    /reviewOfProviderFamily.*required/i,
   );
-  assert.doesNotThrow(() =>
-    assertIndependentReviewRoute({
-      harness: "claude",
+  for (const [family, expectedProvider] of [
+    ["local", "moonshot"],
+    ["moonshot", "zai"],
+    ["zai", "moonshot"],
+  ] as const) {
+    const route = bindReviewerRoute({
+      harness: "pi",
       role: "reviewer",
       tier: "deep",
-      reviewOfHarness: "codex",
-    }),
-  );
-});
-
-test("bindModelRoute applies registry defaults for explicit harness bindings", () => {
-  assert.deepEqual(
-    bindModelRoute({ harness: "codex", role: "coder", tier: "standard" }),
-    {
-      harness: "codex",
-      role: "coder",
-      tier: "standard",
-      strategy: "explicit",
-      providerFamily: "openai-codex",
-      provider: "openai-codex",
-      model: "gpt-5.6-sol",
-      reasoningEffort: "high",
-      modelSource: "registry",
-      reasoningSource: "registry",
-    },
-  );
+      reviewOfHarness: "pi",
+      reviewOfProviderFamily: family,
+    });
+    assert.equal(route.provider, expectedProvider);
+    assert.notEqual(route.providerFamily, family);
+  }
 });
 
 test("bindModelRoute gives explicit model and effort overrides precedence", () => {
-  assert.deepEqual(
-    bindModelRoute({
-      harness: "codex",
-      role: "reviewer",
-      tier: "deep",
-      model: "custom-codex",
-      reasoningEffort: "low",
-    }),
-    {
-      harness: "codex",
-      role: "reviewer",
-      tier: "deep",
-      strategy: "explicit",
-      providerFamily: "openai-codex",
-      model: "custom-codex",
-      reasoningEffort: "low",
-      modelSource: "explicit",
-      reasoningSource: "explicit",
-    },
-  );
+  const route = bindModelRoute({
+    harness: "pi",
+    role: "coder",
+    tier: "standard",
+    model: "custom-alias",
+    reasoningEffort: "low",
+  });
+
+  assert.equal(route.model, "custom-alias");
+  assert.equal(route.reasoningEffort, "low");
+  assert.equal(route.modelSource, "explicit");
+  assert.equal(route.reasoningSource, "explicit");
 });
 
 test("bindModelRoute preserves Pi hybrid fallback without selecting a provider", () => {
@@ -104,11 +94,11 @@ test("bindModelRoute records the actual provider family for Pi overrides", () =>
     harness: "pi",
     role: "coder",
     tier: "standard",
-    provider: "anthropic",
-    model: "sonnet",
+    provider: "zai",
+    model: "z-ai/glm-5.3",
   });
 
-  assert.equal(route.providerFamily, "anthropic");
+  assert.equal(route.providerFamily, "zai");
 });
 
 test("bindModelRoute derives Pi provider provenance from model-only hints", () => {
@@ -117,16 +107,16 @@ test("bindModelRoute derives Pi provider provenance from model-only hints", () =
       harness: "pi",
       role: "scout",
       tier: "fast",
-      model: "anthropic/sonnet",
+      model: "zai/z-ai/glm-5.3",
     }).providerFamily,
-    "anthropic",
+    "zai",
   );
   assert.equal(
     bindModelRoute({
       harness: "pi",
       role: "scout",
       tier: "fast",
-      model: "unregistered/model",
+      model: "unregistered-model",
     }).providerFamily,
     "unknown",
   );

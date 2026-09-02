@@ -1,17 +1,21 @@
 {
   "schemaVersion": 2,
   "providers": {
-    "openai-codex": {
-      "family": "openai-codex",
-      "local": false
-    },
-    "anthropic": {
-      "family": "anthropic",
-      "local": false
+    "qwen36": {
+      "family": "local",
+      "local": true
     },
     "omlx": {
       "family": "local",
       "local": true
+    },
+    "moonshot": {
+      "family": "moonshot",
+      "local": false
+    },
+    "zai": {
+      "family": "zai",
+      "local": false
     }
   },
   "defaultRoute": {
@@ -74,91 +78,13 @@
     }
   },
   "harnesses": {
-    "codex": {
-      "strategy": "explicit",
-      "providerFamily": "openai-codex",
-      "tiers": {
-        "fast": {
-          "provider": "openai-codex",
-          "model": "gpt-5.6-luna",
-          "reasoning": "low"
-        },
-        "standard": {
-          "provider": "openai-codex",
-          "model": "gpt-5.6-sol",
-          "reasoning": "high"
-        },
-        "deep": {
-          "provider": "openai-codex",
-          "model": "gpt-5.6-sol",
-          "reasoning": "xhigh"
-        }
-      },
-      "roleOverrides": {
-        "designer": {
-          "standard": {
-            "provider": "openai-codex",
-            "model": "gpt-5.6-terra",
-            "reasoning": "high"
-          },
-          "deep": {
-            "provider": "openai-codex",
-            "model": "gpt-5.6-terra",
-            "reasoning": "xhigh"
-          }
-        }
-      }
-    },
     "claude": {
-      "strategy": "explicit",
-      "providerFamily": "anthropic",
-      "tiers": {
-        "fast": {
-          "provider": "anthropic",
-          "model": "haiku",
-          "reasoning": "low"
-        },
-        "standard": {
-          "provider": "anthropic",
-          "model": "sonnet",
-          "reasoning": "high"
-        },
-        "deep": {
-          "provider": "anthropic",
-          "model": "opus",
-          "reasoning": "xhigh"
-        }
-      }
+      "strategy": "inherit",
+      "providerFamily": "inherit"
     },
-    "hermes": {
-      "strategy": "preset",
-      "providerFamily": "openai-codex",
-      "presetBindings": {
-        "fast": {
-          "profile": "fast",
-          "provider": "openai-codex",
-          "model": "gpt-5.6-luna",
-          "reasoning": "low"
-        },
-        "coder": {
-          "profile": "coder",
-          "provider": "openai-codex",
-          "model": "gpt-5.6-sol",
-          "reasoning": "high"
-        },
-        "designer": {
-          "profile": "designer",
-          "provider": "openai-codex",
-          "model": "gpt-5.6-terra",
-          "reasoning": "high"
-        },
-        "thinker": {
-          "profile": "thinker",
-          "provider": "openai-codex",
-          "model": "gpt-5.6-sol",
-          "reasoning": "xhigh"
-        }
-      }
+    "codex": {
+      "strategy": "inherit",
+      "providerFamily": "inherit"
     },
     "gemini": {
       "strategy": "inherit",
@@ -174,14 +100,34 @@
       "roleOverrides": {
         "scout": {
           "fast": {
-            "provider": "omlx",
-            "model": "qwen3.8-27b"
+            "provider": "qwen36",
+            "model": "qwen3.6-35b"
           }
         },
         "coder": {
           "fast": {
-            "provider": "omlx",
-            "model": "qwen3.8-27b"
+            "provider": "qwen36",
+            "model": "qwen3.6-35b"
+          },
+          "standard": {
+            "provider": "qwen36",
+            "model": "qwen3.6-35b"
+          },
+          "deep": {
+            "provider": "moonshot",
+            "model": "moonshotai/kimi-k3"
+          }
+        },
+        "researcher": {
+          "deep": {
+            "provider": "zai",
+            "model": "z-ai/glm-5.3"
+          }
+        },
+        "designer": {
+          "deep": {
+            "provider": "zai",
+            "model": "z-ai/glm-5.3"
           }
         }
       }
@@ -198,13 +144,35 @@
         "role": "coder",
         "tier": "fast",
         "harness": "pi"
+      },
+      {
+        "role": "coder",
+        "tier": "standard",
+        "harness": "pi"
+      },
+      {
+        "role": "coder",
+        "tier": "deep",
+        "harness": "pi"
       }
     ],
     "independentReview": {
       "byAuthorProviderFamily": {
-        "openai-codex": "claude",
-        "anthropic": "codex",
-        "local": "claude"
+        "local": {
+          "harness": "pi",
+          "provider": "moonshot",
+          "model": "moonshotai/kimi-k3"
+        },
+        "moonshot": {
+          "harness": "pi",
+          "provider": "zai",
+          "model": "z-ai/glm-5.3"
+        },
+        "zai": {
+          "harness": "pi",
+          "provider": "moonshot",
+          "model": "moonshotai/kimi-k3"
+        }
       }
     }
   }

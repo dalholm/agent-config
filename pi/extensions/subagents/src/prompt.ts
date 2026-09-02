@@ -2,7 +2,7 @@
 
 /** Describes subagent_spawn, including harnesses and the fixed concurrency cap. */
 export const SUBAGENT_SPAWN_TOOL_DESCRIPTION =
-  "Spawn a background subagent: a fully autonomous, headless agent with its own context window and the selected harness's normal host permissions. Choose its harness, logical role, and tier; Orca or the calling orchestrator owns automatic worker selection. Pi scout/fast and coder/fast routes bind to local Qwen. Reviewer routes require review_of_harness, plus review_of_provider_family for hybrid or inherited authors, and must use the configured independent frontier provider. Reviewer model and reasoning overrides are rejected. Fire-and-forget: this returns immediately with an id. The subagent's final output is queued back to you as a message when it settles, or collect it explicitly with subagent_wait. Children cannot orchestrate more agents/workflows or ask the user, and cannot see this conversation, so the prompt must be self-contained. Only use trusted working directories. Max 4 subagents can be running at once across all harnesses.";
+  "Spawn a background subagent: a fully autonomous, headless agent with its own context window and the selected harness's normal host permissions. Choose its harness, logical role, and tier; Orca or the calling orchestrator owns automatic worker selection. The registry routes routine work to the local Qwen daily driver and deep work to the approved OpenRouter frontier models. Reviewer routes require review_of_harness, plus review_of_provider_family for hybrid or inherited authors, and must use the configured independent frontier provider. Reviewer model and reasoning overrides are rejected. Fire-and-forget: this returns immediately with an id. The subagent's final output is queued back to you as a message when it settles, or collect it explicitly with subagent_wait. Children cannot orchestrate more agents/workflows or ask the user, and cannot see this conversation, so the prompt must be self-contained. Only use trusted working directories. Max 4 subagents can be running at once across all harnesses.";
 
 /** Adds background subagent delegation to the parent model's available-tools prompt. */
 export const SUBAGENT_SPAWN_PROMPT_SNIPPET =
@@ -11,7 +11,7 @@ export const SUBAGENT_SPAWN_PROMPT_SNIPPET =
 /** Guides the parent model to delegate standalone tasks and avoid unnecessary blocking waits. */
 export const SUBAGENT_SPAWN_PROMPT_GUIDELINES = [
   "Use subagent_spawn to delegate self-contained tasks that can run in the background; give it a complete, standalone prompt.",
-  "Supply the harness selected by the caller or Orca. Use pi for registry-approved local scout/fast or coder/fast work; use a frontier harness when capability, risk, or the user requires it.",
+  "Supply the harness selected by the caller or Orca. The automatic routes use the Pi harness: local Qwen for scout/fast and coder up to standard, the approved OpenRouter frontier models for deep work; explicit user choices and capability or risk constraints may override them.",
   "For every reviewer route, pass review_of_harness. Also pass the resolved review_of_provider_family when the author ran through Pi or another hybrid/inherited harness. Never select the author provider family; the routing boundary enforces independent-provider review.",
   "Assign every child an explicit logical role and tier; only pass model or reasoning_effort for an explicit override.",
   "After subagent_spawn, keep working; results arrive automatically. Only call subagent_wait when you cannot proceed without the result.",
@@ -35,7 +35,7 @@ export const SUBAGENT_SPAWN_PARAMETER_DESCRIPTIONS = {
   reviewOfHarness:
     'Harness that authored the work being reviewed: "pi", "claude", or "codex". Required for reviewer routes and rejected for other roles.',
   reviewOfProviderFamily:
-    'Resolved provider family that authored the work, such as "local", "anthropic", or "openai-codex". Required when review_of_harness is hybrid or inherited; rejected for other roles.',
+    'Resolved provider family that authored the work, such as "local", "moonshot", or "zai". Required when review_of_harness is hybrid or inherited; rejected for other roles.',
 };
 
 /** Builds the subagent_spawn result that tells the parent model how to continue or inspect the child. */
