@@ -12,3 +12,8 @@ pi/node_modules/
 pi/extensions/*/node_modules/
 pi/extensions/summaries/config.private.json
 pi/extensions/summaries/config.private.json.*.tmp
+pi/extensions/web-search/auth.json
+
+# Orca writes its managed extensions into ~/.pi/agent/extensions, which is a
+# symlink into this repo. They are owned and updated by the Orca app.
+pi/extensions/orca-*.ts
