@@ -14,6 +14,12 @@ pi/extensions/summaries/config.private.json
 pi/extensions/summaries/config.private.json.*.tmp
 pi/extensions/web-search/auth.json
 
-# Orca writes its managed extensions into ~/.pi/agent/extensions, which is a
-# symlink into this repo. They are owned and updated by the Orca app.
+# Orca writes its managed extensions into ~/.pi/agent/extensions and symlinks its
+# bundled skills into ~/.pi/agent/skills — both are symlinks into this repo. They
+# are owned and updated by the Orca app; Pi already loads the skills from
+# ~/.agents/skills, so the symlinks are redundant duplicates.
 pi/extensions/orca-*.ts
+pi/skills/computer-use
+pi/skills/linear-tickets
+pi/skills/orca-*
+pi/skills/orchestration
