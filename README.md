@@ -168,10 +168,13 @@ får aktiveras.
 - `CLAUDE.md`, `GEMINI.md` — tunna pekare (`@./AGENTS.md`) för manuell kopiering om du
   inte vill symlinka.
 - `preferences.md` — mina stående preferenser; preference-oracle svarar utifrån denna. Fyll i den.
-- `skills/orca-development-orchestrator/SKILL.md` — koordinatorprocedur för
-  delegerad utveckling genom Orca.
-- `skills/spec-with-orca/SKILL.md` — koordinatorledd specifikationsintervju där
-  kodbasundersökning och designsondering delegeras till Orca-workers.
+- `skills/` — den aktiva, avskalade skill-katalogen (från
+  [amosblomqvist/pi-config](https://github.com/amosblomqvist/pi-config)):
+  `analyze-sessions`, `pdf-reader`, `web-debug`, `youtube-transcript`.
+- `deprecated/skills/` — den tidigare skill-katalogen (router, orkestrering,
+  TDD-flöden m.m.). Laddas inte längre som skills; procedurfiler som AGENTS.md
+  refererar (t.ex. `complexity-router`, `model-routing`) läses via sökväg och är
+  fortsatt normerande.
 - `REVIEW.md` — review-policyn (tre pass: bugs, security, compliance) som agentiska
   reviewers följer; fallback för repos utan egen `REVIEW.md`.
 - `agents/` — repoägda Claude Code-subagents (`verifier`, `researcher`,
@@ -179,11 +182,6 @@ får aktiveras.
 - `evals/` — principbaserade evals (deterministiska + DeepEval G-Eval) som
   regressionstestar agentkonfigurationen; kör `./evals/run.sh` vid ändringar av
   AGENTS.md, skills, hooks eller registries.
-- `skills/complexity-router/SKILL.md` — router som riktig skill där harnesset stödjer det.
-- `skills/model-routing/SKILL.md` — roll/tier-policy och ansvarsfördelning vid dispatch/spawn.
-- `skills/goal-watcher/SKILL.md` — drift-väktare för autonoma körningar.
-- `skills/preference-oracle/SKILL.md` — svarar på lågrisk-frågor åt mig, eskalerar resten.
-- `skills/web-research-fallback/SKILL.md` — stoppar gissningar och söker auktoritativa källor när lokal kontext inte räcker.
 - `hooks/deny-dangerous.sh` och `hooks/dangerous-patterns.txt` — tunn PreToolUse-adapter
   och testad klassificering av katastrofala shellkommandon.
 - `hooks/settings-snippet.json` — hook-config att klistra in manuellt vid behov.

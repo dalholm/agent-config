@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-hook="$repo/skills/git-guardrails-claude-code/scripts/block-dangerous-git.sh"
+hook="$repo/hooks/block-dangerous-git.sh"
 safety="$repo/scripts/agent-safety.mjs"
 
 run_hook() {

@@ -22,15 +22,15 @@ grep -Fq "$test_home/.pi/agent/node_modules" <<<"$output" || {
   exit 1
 }
 
-grep -Fq "$test_home/.claude/skills/complexity-router" <<<"$output" || {
+grep -Fq "$test_home/.claude/skills/analyze-sessions" <<<"$output" || {
   echo "install.sh does not link shared skills into ~/.claude/skills" >&2
   exit 1
 }
 
-grep -Fq "$test_home/.claude/skills/model-routing" <<<"$output" || {
-  echo "install.sh does not expose model-routing policy as an on-demand skill" >&2
+if grep -Fq "$test_home/.claude/skills/complexity-router" <<<"$output"; then
+  echo "install.sh links deprecated skills into ~/.claude/skills" >&2
   exit 1
-}
+fi
 
 for agent in verifier researcher simplifier; do
   grep -Fq "$test_home/.claude/agents/$agent.md" <<<"$output" || {
@@ -39,19 +39,15 @@ for agent in verifier researcher simplifier; do
   }
 done
 
-portable_orca_skills=(
-  computer-use
-  linear-tickets
-  orca-cli
-  orca-emulator
-  orca-emulator-android
-  orca-linear
-  orca-per-workspace-env
-  orchestration
+active_skills=(
+  analyze-sessions
+  pdf-reader
+  web-debug
+  youtube-transcript
 )
-for skill in "${portable_orca_skills[@]}"; do
+for skill in "${active_skills[@]}"; do
   test -f "$PWD/skills/$skill/SKILL.md" || {
-    echo "repository does not own the portable $skill skill" >&2
+    echo "repository does not own the active $skill skill" >&2
     exit 1
   }
   grep -Fq "$test_home/.claude/skills/$skill" <<<"$output" || {
@@ -59,6 +55,11 @@ for skill in "${portable_orca_skills[@]}"; do
     exit 1
   }
 done
+
+test -f "$PWD/deprecated/skills/complexity-router/SKILL.md" || {
+  echo "deprecated skill catalog is missing the complexity-router procedure" >&2
+  exit 1
+}
 
 if grep -Fq "merge UserPromptSubmit hook" <<<"$output"; then
   echo "install.sh still injects the workflow router into every prompt" >&2

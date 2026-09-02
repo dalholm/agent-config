@@ -6,14 +6,14 @@ test_home="$(mktemp -d)"
 trap 'rm -rf "$test_home"' EXIT
 
 mkdir -p \
-  "$test_home/.agents/skills/computer-use" \
+  "$test_home/.agents/skills/web-debug" \
   "$test_home/.agents/skills/external-only" \
   "$test_home/.config/opencode"
 printf '%s\n' \
   '---' \
-  'name: computer-use' \
+  'name: web-debug' \
   'description: Duplicate fixture.' \
-  '---' > "$test_home/.agents/skills/computer-use/SKILL.md"
+  '---' > "$test_home/.agents/skills/web-debug/SKILL.md"
 printf '%s\n' \
   '---' \
   'name: external-only' \
@@ -59,9 +59,9 @@ if (collisions.length !== 0) {
 if (!loaded.skills.some((skill) => skill.name === "external-only")) {
   throw new Error("non-repository ~/.agents skill was incorrectly disabled");
 }
-const computerUse = loaded.skills.find((skill) => skill.name === "computer-use");
-if (!computerUse?.filePath.startsWith(`${repo}/skills/`)) {
-  throw new Error("repo-owned computer-use skill did not win");
+const webDebug = loaded.skills.find((skill) => skill.name === "web-debug");
+if (!webDebug?.filePath.startsWith(`${repo}/skills/`)) {
+  throw new Error("repo-owned web-debug skill did not win");
 }
 JS
 

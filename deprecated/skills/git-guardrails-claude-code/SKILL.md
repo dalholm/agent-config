@@ -36,7 +36,7 @@ Ask the user: install for **this project only** (`.claude/settings.json`) or **a
 
 ### 3. Copy the hook script
 
-The bundled script is at: [scripts/block-dangerous-git.sh](scripts/block-dangerous-git.sh)
+The bundled script now lives at [hooks/block-dangerous-git.sh](../../../hooks/block-dangerous-git.sh) in the repository root.
 
 Copy it to the target location based on scope:
 
