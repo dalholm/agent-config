@@ -67,7 +67,7 @@ export function bindWorkflowAgentRoute(
   }
   if (selectedRole === "scout") {
     throw new Error(
-      "scout cannot run inside the Pi parent workflow; use subagent_spawn with the Orca-selected harness",
+      "scout cannot run inside the Pi parent workflow; use subagent_spawn with the caller-selected harness",
     );
   }
   const provider = optionalString(input.provider, "provider");

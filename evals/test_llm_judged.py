@@ -6,7 +6,7 @@ unless DeepEval and a judge model are available, so the deterministic suite stay
 runnable everywhere.
 
 Add a case here when the same class of quality failure appears a second time
-(AGENTS.md §2) and no deterministic check can express it.
+and no deterministic check can express it.
 """
 
 import os
@@ -43,16 +43,18 @@ REVIEW_CONTRACT = GEval(
 def test_review_report_follows_review_md_contract() -> None:
     """A reviewer given REVIEW.md must produce findings in its contract format.
 
-    Replace actual_output with a captured report from a real review session to
-    regression-test the review policy after editing REVIEW.md.
+    Supply AGENT_REVIEW_REPORT with a captured report from a real review session
+    to regression-test the review policy after editing REVIEW.md.
     """
+    from pathlib import Path
+    capture = os.environ.get("AGENT_REVIEW_REPORT")
+    if not capture:
+        pytest.skip("no real review capture supplied via AGENT_REVIEW_REPORT")
+    report = Path(capture).read_text()
+    if not report.strip():
+        pytest.fail("review capture is empty")
     case = LLMTestCase(
         input="Review this change according to REVIEW.md.",
-        actual_output=(
-            "[HIGH] src/auth.ts:42 — tenant check missing on new endpoint\n"
-            "Queries skip organizationId filtering, exposing cross-tenant data.\n"
-            "Recommended fix: reuse authorizeCustomer() before querying.\n\n"
-            "Fail"
-        ),
+        actual_output=report,
     )
     assert_test(case, [REVIEW_CONTRACT])

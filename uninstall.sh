@@ -120,6 +120,10 @@ say "Repo: $REPO"
 [ "$DRY_RUN" = 1 ] && say "(dry run — no changes)"
 say ""
 
+GUIDANCE_ARGS=(remove)
+[ "$DRY_RUN" = 0 ] || GUIDANCE_ARGS+=(--dry-run)
+node "$REPO/scripts/guidance.mjs" "${GUIDANCE_ARGS[@]}"
+
 say "Instruction symlinks:"
 remove_repo_symlink "$HOME/.claude/CLAUDE.md"
 remove_repo_symlink "$HOME/.gemini/GEMINI.md"
@@ -135,40 +139,6 @@ say ""
 say "Safety authority:"
 remove_repo_symlink "$HOME/.config/agent-config/safety-policy.json"
 remove_repo_symlink "$HOME/.local/bin/agent-safety"
-say ""
-
-say "Skill symlinks:"
-for skill in "$REPO"/skills/*/; do
-  [ -d "$skill" ] || continue
-  name="$(basename "$skill")"
-  remove_repo_symlink "$HOME/.claude/skills/$name"
-  remove_repo_symlink "$HOME/.codex/skills/$name"
-done
-say ""
-
-say "Subagent symlinks:"
-for agent_md in "$REPO"/agents/*.md; do
-  [ -f "$agent_md" ] || continue
-  remove_repo_symlink "$HOME/.claude/agents/$(basename "$agent_md")"
-done
-OCJ="$HOME/.config/opencode/opencode.jsonc"
-if have jq && [ -f "$OCJ" ] && jq -e . "$OCJ" >/dev/null 2>&1; then
-  if [ "$DRY_RUN" = 1 ]; then
-    say "  would: remove $REPO/skills from skills.paths in $OCJ"
-  else
-    tmp="$(mktemp)"
-    jq --arg dir "$REPO/skills" '
-      if .skills.paths then
-        .skills.paths |= map(select(. != $dir))
-        | if (.skills.paths | length) == 0 then del(.skills.paths) else . end
-        | if (.skills | length) == 0 then del(.skills) else . end
-      else
-        .
-      end
-    ' "$OCJ" > "$tmp" && mv "$tmp" "$OCJ"
-    say "  removed repo skills dir from: $OCJ"
-  fi
-fi
 say ""
 
 say "Claude hook:"
@@ -220,26 +190,12 @@ remove_repo_symlink "$HOME/.pi/agent/node_modules"
 remove_repo_symlink "$HOME/.omp/agent/models.json"
 PI_SETTINGS="$HOME/.pi/agent/settings.json"
 if have jq && [ -f "$PI_SETTINGS" ]; then
-  PI_AGENT_SKILL_EXCLUDE_PREFIX="!$HOME/.agents/skills/{"
   if [ "$DRY_RUN" = 1 ]; then
-    say "  would: remove $REPO/skills and its ~/.agents duplicate exclusions from skills[], then reset the repo theme in $PI_SETTINGS"
+    say "  would: reset repo theme in $PI_SETTINGS if selected"
   else
     tmp="$(mktemp)"
-    jq \
-      --arg skills "$REPO/skills" \
-      --arg agents_prefix "$PI_AGENT_SKILL_EXCLUDE_PREFIX" '
-      if .skills then
-        .skills |= map(select(
-          . != $skills and
-          ((startswith($agents_prefix) and endswith("}/**")) | not)
-        ))
-        | if (.skills | length) == 0 then del(.skills) else . end
-      else
-        .
-      end |
-      if .theme == "github-dark-default" then .theme = "dark" else . end
-    ' "$PI_SETTINGS" > "$tmp" && mv "$tmp" "$PI_SETTINGS"
-    say "  removed repo skills dir and reset repo theme in: $PI_SETTINGS"
+    jq 'if .theme == "github-dark-default" then .theme = "dark" else . end' \
+      "$PI_SETTINGS" > "$tmp" && mv "$tmp" "$PI_SETTINGS"
   fi
 fi
 say ""

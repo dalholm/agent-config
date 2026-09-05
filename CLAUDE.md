@@ -1,7 +1,7 @@
 # Claude Code entry point
 
 My operating rules live in **AGENTS.md** — the single source of truth. Read it first
-and follow it; it is the highest-priority context.
+and follow it; within system and developer constraints.
 
 @./AGENTS.md
 

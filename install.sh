@@ -12,6 +12,7 @@
 # Usage:
 #   ./install.sh             # install with the safe permission profile
 #   ./install.sh --dry-run   # show what would happen, change nothing
+#   ./install.sh --refresh-guidance  # instructions/skills only; preserve preferences
 #   ./install.sh --no-bootstrap   # configuration only; never install external tools
 #   ./install.sh --safe-profile   # explicit alias for the safe default
 #   ./install.sh --auto-approve   # explicit elevated profile; requires a healthy doctor
@@ -20,13 +21,16 @@ set -euo pipefail
 
 DRY_RUN=0
 BOOTSTRAP=1
+REFRESH_GUIDANCE=0
+EXPLICIT_PROFILE=0
 PERMISSION_PROFILE="safe"
 for arg in "$@"; do
   case "$arg" in
     --dry-run)       DRY_RUN=1 ;;
     --no-bootstrap)  BOOTSTRAP=0 ;;
-    --safe-profile)  PERMISSION_PROFILE="safe" ;;
-    --auto-approve)  PERMISSION_PROFILE="auto-approve" ;;
+    --refresh-guidance) REFRESH_GUIDANCE=1; BOOTSTRAP=0 ;;
+    --safe-profile)  PERMISSION_PROFILE="safe"; EXPLICIT_PROFILE=1 ;;
+    --auto-approve)  PERMISSION_PROFILE="auto-approve"; EXPLICIT_PROFILE=1 ;;
     *)
       printf 'Unknown argument: %s\n' "$arg" >&2
       exit 2
@@ -35,6 +39,32 @@ for arg in "$@"; do
 done
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ "$REFRESH_GUIDANCE" = 1 ] && [ "$EXPLICIT_PROFILE" = 1 ]; then
+  printf '%s\n' '--refresh-guidance cannot change permission profiles' >&2
+  exit 2
+fi
+GUIDANCE_ARGS=(install)
+[ "$DRY_RUN" = 0 ] || GUIDANCE_ARGS+=(--dry-run)
+# Find a locally installed Node before deciding whether bootstrap is needed.
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v node >/dev/null 2>&1; then
+  if [ "$BOOTSTRAP" = 1 ] && command -v brew >/dev/null 2>&1; then
+    if [ "$DRY_RUN" = 1 ]; then
+      printf '%s\n' 'would: brew install node; rerun dry-run after Node is available to validate settings'
+      exit 0
+    fi
+    brew install node
+  else
+    printf '%s\n' 'Node is required; install Node or run with bootstrap and Homebrew available.' >&2
+    exit 1
+  fi
+fi
+# Validate settings before changing guidance or harness preferences.
+node "$REPO/scripts/guidance.mjs" preflight
+if [ "$REFRESH_GUIDANCE" = 1 ]; then
+  node "$REPO/scripts/guidance.mjs" "${GUIDANCE_ARGS[@]}"
+  exit
+fi
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
 say()  { printf '%s\n' "$*"; }
@@ -80,24 +110,6 @@ link() {
   fi
   run "ln -sfn '$target' '$link'"
   if [ "$DRY_RUN" = 1 ]; then say "  (would link) $link -> $target"; else say "  linked: $link -> $target"; fi
-}
-
-link_skills_to() {
-  local dest="$1" root skill_md skill_dir name linkpath
-  shift
-  for root in "$@"; do
-    [ -d "$root" ] || continue
-    while IFS= read -r skill_md; do
-      skill_dir="$(dirname "$skill_md")"
-      name="$(basename "$skill_dir")"
-      linkpath="$dest/$name"
-      if [ -e "$linkpath" ] && [ ! -L "$linkpath" ]; then
-        say "  skip collision: $name ($linkpath exists)"
-        continue
-      fi
-      link "$skill_dir" "$linkpath"
-    done < <(find "$root" -type f -name SKILL.md | sort)
-  done
 }
 
 # set_toml_keys <file> <approval_policy> <sandbox_mode>
@@ -156,18 +168,7 @@ if [ "$BOOTSTRAP" = 1 ]; then
   say ""
 fi
 
-say "Instruction files (all -> AGENTS.md):"
-link "$REPO/AGENTS.md" "$HOME/.claude/CLAUDE.md"
-link "$REPO/AGENTS.md" "$HOME/.gemini/GEMINI.md"
-link "$REPO/AGENTS.md" "$HOME/.codex/AGENTS.md"
-link "$REPO/AGENTS.md" "$HOME/.config/opencode/AGENTS.md"
-say ""
-
-say "Provider-independent model routing:"
-run "chmod +x '$REPO/scripts/resolve-model-route.mjs'"
-link "$REPO/model-routing.json" "$HOME/.config/agent-config/model-routing.json"
-link "$REPO/scripts/resolve-model-route.mjs" "$HOME/.local/bin/agent-model-route"
-say ""
+node "$REPO/scripts/guidance.mjs" "${GUIDANCE_ARGS[@]}"
 
 say "Safety authority:"
 run "chmod +x '$REPO/scripts/agent-safety.mjs'"
@@ -175,85 +176,7 @@ link "$REPO/safety-policy.json" "$HOME/.config/agent-config/safety-policy.json"
 link "$REPO/scripts/agent-safety.mjs" "$HOME/.local/bin/agent-safety"
 say ""
 
-say "Obsidian spec vault:"
-# Specs/plans live in the Obsidian vault (AGENTS.md §6). Ensure the folder exists so
-# agents can write into it; the shared AGENTS.md tells every harness, including Pi.
-SPECS="$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/dalholm/Projects/general/specs"
-run "mkdir -p '$SPECS'"
-say "  ensured: $SPECS"
-say ""
-
-say "Claude Code skills:"
-link_skills_to "$HOME/.claude/skills" "$REPO/skills"
-say ""
-
-say "Claude Code subagents:"
-for agent_md in "$REPO"/agents/*.md; do
-  [ -f "$agent_md" ] || continue
-  link "$agent_md" "$HOME/.claude/agents/$(basename "$agent_md")"
-done
-say ""
-
-say "Codex skills:"
-link_skills_to "$HOME/.codex/skills" "$REPO/skills"
-say ""
-
-# OpenCode discovers skills from its own config, plus an external scan of ~/.claude/
-# and ~/.agents/. Relying on that scan would make the router silently depend on Claude
-# Code staying installed, so register the shared dir explicitly instead. Same caveat as
-# the permission block below: jq cannot rewrite opencode.jsonc once it has comments.
-say "OpenCode skills:"
-OCJ="$HOME/.config/opencode/opencode.jsonc"
-if have jq && [ -f "$OCJ" ]; then
-  if [ "$DRY_RUN" = 1 ]; then
-    say "  would: register $REPO/skills in skills.paths in $OCJ"
-  elif jq -e . "$OCJ" >/dev/null 2>&1; then
-    tmp="$(mktemp)"
-    jq --arg dir "$REPO/skills" '
-      .skills = (.skills // {})
-      | .skills.paths = (
-          if ((.skills.paths // []) | index($dir))
-          then (.skills.paths // [])
-          else ((.skills.paths // []) + [$dir])
-          end
-        )
-    ' "$OCJ" > "$tmp" && mv "$tmp" "$OCJ"
-    say "  opencode: skills.paths includes $REPO/skills"
-  else
-    say "  opencode: $OCJ has comments jq can't parse — add skills.paths manually"
-  fi
-else
-  say "  opencode config not found (or no jq) — skipping"
-fi
-say ""
-
-say "Retired per-prompt workflow router:"
-ROUTER_HOOK="$REPO/hooks/router-reminder.sh"
 SETTINGS="$HOME/.claude/settings.json"
-if command -v jq >/dev/null 2>&1 && [ -f "$SETTINGS" ]; then
-  if [ "$DRY_RUN" = 1 ]; then
-    say "  would: remove retired UserPromptSubmit command $ROUTER_HOOK from $SETTINGS"
-  else
-    tmp="$(mktemp)"
-    jq --arg hook "$ROUTER_HOOK" '
-      if .hooks.UserPromptSubmit then
-        .hooks.UserPromptSubmit |=
-          map(.hooks = ((.hooks // []) | map(select(.command != $hook))))
-        | .hooks.UserPromptSubmit |= map(select((.hooks // []) | length > 0))
-        | if (.hooks.UserPromptSubmit | length) == 0 then del(.hooks.UserPromptSubmit) else . end
-        | if (.hooks | length) == 0 then del(.hooks) else . end
-      else
-        .
-      end
-    ' "$SETTINGS" > "$tmp" && mv "$tmp" "$SETTINGS"
-    say "  removed retired router hook from: $SETTINGS"
-  fi
-elif [ -f "$SETTINGS" ]; then
-  say "  jq not found — remove this command manually from $SETTINGS: $ROUTER_HOOK"
-else
-  say "  ok (no Claude settings file to migrate)"
-fi
-say ""
 
 say "Claude Code catastrophic command guard (PreToolUse):"
 GUARD_HOOK="$REPO/hooks/deny-dangerous.sh"
@@ -318,66 +241,25 @@ elif [ ! -d "$REPO/pi/node_modules" ]; then
   say "  dependencies missing — run: npm install --prefix '$REPO/pi'"
 fi
 
-# Register our skills dir with Pi so the same skills trigger as in Claude Code — most
-# importantly complexity-router, which selects the workflow for each task. Pi loads
-# description-based skills from settings.json "skills"[]; point it at the repo (same
-# source Claude uses, no copy). Also select the repo-owned theme and remove packages
-# from the retired Pi setup while preserving unrelated user packages.
+# Full install retains the existing theme/package policy. Guidance refresh exits
+# above and only updates skill discovery, without touching these preferences.
 if have jq; then
   PIS="$HOME/.pi/agent/settings.json"
-  PI_AGENT_SKILL_NAMES=()
-  while IFS= read -r skill_md; do
-    PI_AGENT_SKILL_NAMES+=("$(basename "$(dirname "$skill_md")")")
-  done < <(find "$REPO/skills" -mindepth 2 -maxdepth 2 -type f -name SKILL.md | sort)
-  PI_AGENT_SKILL_EXCLUDE=""
-  if [ "${#PI_AGENT_SKILL_NAMES[@]}" -gt 0 ]; then
-    PI_AGENT_SKILL_CSV="$(IFS=,; printf '%s' "${PI_AGENT_SKILL_NAMES[*]}")"
-    PI_AGENT_SKILL_EXCLUDE="!$HOME/.agents/skills/{$PI_AGENT_SKILL_CSV}/**"
-  fi
-  PI_AGENT_SKILL_EXCLUDE_PREFIX="!$HOME/.agents/skills/{"
-  run "mkdir -p '$HOME/.pi/agent'"
   if [ "$DRY_RUN" = 1 ]; then
-    say "  would: register $REPO/skills, prefer repo-owned skills over ~/.agents duplicates, set theme=github-dark-default, and remove retired Pi packages in $PIS"
+    say "  would: select repo theme and remove retired Pi packages in $PIS"
   else
-    [ -f "$PIS" ] || echo '{}' > "$PIS"
     tmp="$(mktemp)"
-    jq \
-      --arg p "$REPO/skills" \
-      --arg old "$HOME/develop/misc/skills/skills" \
-      --arg agents_exclude "$PI_AGENT_SKILL_EXCLUDE" \
-      --arg agents_prefix "$PI_AGENT_SKILL_EXCLUDE_PREFIX" '
-      .skills = ((.skills // []) | map(select(
-        . != $old and
-        . != $p and
-        ((startswith($agents_prefix) and endswith("}/**")) | not)
-      ))) |
-      (if (.skills | index($p)) then . else .skills += [$p] end) |
-      (if $agents_exclude != "" and ((.skills | index($agents_exclude)) | not)
-       then .skills += [$agents_exclude]
-       else .
-       end) |
-      .theme = "github-dark-default" |
-      if .packages then
-        .packages |= map(select(
-          . != "npm:pi-hermes-memory" and
-          . != "npm:pi-subagents" and
-          . != "npm:pi-lens" and
-          . != "npm:pi-lean-ctx" and
-          . != "npm:pi-web-access" and
-          . != "npm:pi-goal" and
-          . != "npm:pi-ask-user" and
-          . != "npm:pi-simplify" and
-          . != "npm:pi-mcp-adapter" and
-          . != "npm:pi-handoff-rebase" and
-          . != "git:github.com/obra/superpowers"
-        ))
-      else . end
-    ' \
-      "$PIS" > "$tmp" && mv "$tmp" "$PIS"
-    say "  pi: registered shared skills, selected theme, and removed retired packages"
+    jq '.theme = "github-dark-default" |
+      if .packages then .packages |= map(select(
+        . != "npm:pi-hermes-memory" and . != "npm:pi-subagents" and
+        . != "npm:pi-lens" and . != "npm:pi-lean-ctx" and
+        . != "npm:pi-web-access" and . != "npm:pi-goal" and
+        . != "npm:pi-ask-user" and . != "npm:pi-simplify" and
+        . != "npm:pi-mcp-adapter" and . != "npm:pi-handoff-rebase" and
+        . != "git:github.com/obra/superpowers"
+      )) else . end' "$PIS" > "$tmp" && mv "$tmp" "$PIS"
   fi
 fi
-say ""
 
 if [ "$PERMISSION_PROFILE" = "auto-approve" ]; then
   say "Auto-approve safety gate:"

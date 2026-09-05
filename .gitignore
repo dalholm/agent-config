@@ -8,7 +8,7 @@ pi/memory/sessions.db-wal
 pi/memory/sessions.db-shm
 
 # Pi extension dependencies and private runtime configuration.
-pi/node_modules/
+pi/node_modules
 pi/extensions/*/node_modules/
 pi/extensions/summaries/config.private.json
 pi/extensions/summaries/config.private.json.*.tmp
@@ -23,3 +23,6 @@ pi/skills/computer-use
 pi/skills/linear-tickets
 pi/skills/orca-*
 pi/skills/orchestration
+
+# Local Python verification caches.
+__pycache__/

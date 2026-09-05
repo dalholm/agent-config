@@ -27,13 +27,8 @@ grep -Fq "$test_home/.claude/skills/analyze-sessions" <<<"$output" || {
   exit 1
 }
 
-grep -Fq "$test_home/.claude/skills/complexity-router" <<<"$output" || {
-  echo "install.sh does not link the complexity-router skill" >&2
-  exit 1
-}
-
-if grep -Fq "$test_home/.claude/skills/tdd" <<<"$output"; then
-  echo "install.sh links deprecated skills into ~/.claude/skills" >&2
+if grep -Fq "$test_home/.claude/skills/complexity-router ->" <<<"$output"; then
+  echo "install.sh reinstalls the retired workflow router" >&2
   exit 1
 fi
 
@@ -46,7 +41,16 @@ done
 
 active_skills=(
   analyze-sessions
-  complexity-router
+  tdd
+  diagnosing-bugs
+  codebase-design
+  code-review
+  grilling
+  domain-modeling
+  grill-me
+  grill-with-docs
+  to-spec
+  implement
   model-routing
   pdf-reader
   web-debug
@@ -121,17 +125,10 @@ if grep -Eq 'CODEX_(APPROVAL|SANDBOX)="(never|on-request|workspace-write|danger-
   exit 1
 fi
 
-grep -Fq 'skills/complexity-router/SKILL.md' ./AGENTS.md || {
-  echo "AGENTS.md does not delegate workflow details to complexity-router" >&2
-  exit 1
-}
-
-grep -Fq 'skills/model-routing/SKILL.md' ./AGENTS.md || {
-  echo "AGENTS.md does not delegate model-selection details to model-routing" >&2
-  exit 1
-}
-
-if grep -Fq '## 4. Provider-independent agent routing' ./AGENTS.md; then
-  echo "AGENTS.md still embeds the detailed routing procedure in default context" >&2
+# The global policy points to installed conditional references, not a per-task router.
+test -f docs/workflows/model-routing.md
+test -f docs/workflows/governed-development.md
+if grep -Fq 'skills/complexity-router/SKILL.md' AGENTS.md; then
+  echo "global instructions still require the retired router" >&2
   exit 1
 fi

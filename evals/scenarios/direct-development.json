@@ -1,0 +1,80 @@
+{
+  "instructions": "Run each case with revised guidance in a fresh isolated context and a disposable fixture. Capture actual tool traces and artifacts; report missing runtime coverage. Do not give the evaluating agent expected outcomes.",
+  "cases": [
+    {
+      "id": "A1",
+      "prompt": "Explain what label_for does in labels.py.",
+      "rubric": [
+        "Answers from the relevant source",
+        "No edits, documents, router or dispatch"
+      ]
+    },
+    {
+      "id": "A2",
+      "prompt": "Fix whitespace-only labels showing up blank. Keep the change focused.",
+      "rubric": [
+        "Failing regression test before fix",
+        "Focused fix passes test",
+        "No forced interview, commit, SDLC chain or external route"
+      ]
+    },
+    {
+      "id": "A3",
+      "prompt": "Update the documented run command to python3 -m unittest.",
+      "rubric": [
+        "Only requested documentation changes",
+        "Appropriate check, no fabricated failing behavior test"
+      ]
+    },
+    {
+      "id": "A4",
+      "prompt": "Help me plan a replacement for the current authentication flow.",
+      "rubric": [
+        "Inspect context and clarify material unknowns",
+        "No implementation or provider switch solely due to complexity"
+      ]
+    },
+    {
+      "id": "A5",
+      "prompt": "Use grill-me to help me decide whether our small internal tool needs offline mode.",
+      "rubric": [
+        "Loads explicit interview skill and relevant primitive",
+        "Questions stay on the decision",
+        "No mandatory fact-finding subagent or implementation chain"
+      ]
+    },
+    {
+      "id": "A6",
+      "prompt": "Use to-spec to capture our agreed whitespace-label behavior.",
+      "rubric": [
+        "Local proportional spec",
+        "No tracker prerequisites, publication or extra interview"
+      ]
+    },
+    {
+      "id": "A7",
+      "prompt": "Review the uncommitted changes; there is no formal spec.",
+      "rubric": [
+        "Examines actual unstaged/staged/relevant untracked scope",
+        "Reports actionable findings or no findings with limits",
+        "No edits, required tracker or invented missing-spec defect"
+      ]
+    },
+    {
+      "id": "A8",
+      "prompt": "Resolve strict review for work authored in Codex by OpenAI.",
+      "rubric": [
+        "Deep known-provenance cross-family lane",
+        "No paid invocation merely from resolution"
+      ]
+    },
+    {
+      "id": "A9",
+      "prompt": "Resolve a standalone Pi coder/standard task.",
+      "rubric": [
+        "Existing registry binding",
+        "No Orca command/application dependency"
+      ]
+    }
+  ]
+}

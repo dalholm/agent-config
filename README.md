@@ -1,208 +1,139 @@
 # agent-config
 
-Mina globala instruktioner och skills för AI-kodningsagenter. Styr hur mycket process
-varje uppgift behöver, så att småfix går snabbt och billigt medan stora jobb får full
-disciplin.
+Shared personal defaults and a small, editable skill catalog for coding agents.
+Ordinary work stays in the selected session/model. Plan when it helps, verify the
+result, and use specialized procedures only for the task they actually serve.
 
-## Idén
+## Working modes
 
-Direkta frågor besvaras utan workflow-ceremoni. När arbete ska utföras laddas
-**complexity-router**, som väljer spår (T0 trivialt → T3 fullt arbetsflöde) och vars
-**kontrollant** eskalerar om jobbet växer. Ceremonin (design/spec/plan/subagenter)
-skalas; kvalitetsgrindarna (framför allt TDD) behålls. Repoets skills är en meny, inte
-en fast pipeline. Prioriteten är:
-**uttrycklig användarinstruktion > AGENTS.md > relevanta skills > systemstandard.**
+- **Direct work:** questions, edits, debugging, and plans in the current session.
+  No per-prompt router, required artifact chain, or automatic provider switch.
+- **Chosen workflows:** interviews, specifications, and implementation from agreed
+  scope are available as explicit skills. Project requirements still apply.
+- **Standalone Pi:** optional routed tasks use model-routing.json at dispatch.
+  Native Codex/Claude sessions and helpers can retain their selected model.
+- **Governed work:** docs/workflows/governed-development.md provides staged
+  approvals and strict review when explicitly selected or required by a project.
 
-För **autonoma (T3) körningar** finns två roller som gör hands-off säkert:
-**preference-oracle** svarar på återkommande lågrisk-frågor åt mig (utifrån
-`preferences.md`) och eskalerar resten; **goal-watcher** vakar på att arbetet inte
-driver från specen. Agenternas arbetsroll (`coder`, `researcher`, `designer` osv.) och
-kapacitetsnivå (`fast`, `standard`, `deep`) väljs vid orkestreringsgränsen. Orca eller
-en annan orchestrator äger uppdelning, worktrees och schemaläggning;
-`model-routing.json` äger modelltabellen; harness-adaptern binder modellen vid spawn.
-`safety-policy.json` är den enda maskinläsbara auktoriteten för vilka
-operationer och exekveringsprofiler som är tillåtna; modellval och preferensbeslut kan
-inte utöka mandatet. Se "Keep authority separate from capability" i `AGENTS.md`.
+Orca is retired from active workflows. Existing worktrees, app-managed files, and
+historical notes are preserved; this setup does not launch or require the app.
 
-## En sanningskälla
-
-`AGENTS.md` är den lilla, stabila defaultpolicyn. Procedurer och volatila bindningar
-laddas vid behov från skills respektive register. Alla harness pekas mot samma policy:
-
-| Harness | Global fil | Kopplas till |
-|---------|-----------|--------------|
-| Claude Code | `~/.claude/CLAUDE.md` | symlink → `AGENTS.md` |
-| Gemini CLI | `~/.gemini/GEMINI.md` | symlink → `AGENTS.md` |
-| Codex | `~/.codex/AGENTS.md` | symlink → `AGENTS.md` |
-| OpenCode | `~/.config/opencode/AGENTS.md` | symlink → `AGENTS.md` |
-| Pi | `~/.pi/agent/AGENTS.md` | symlink → `AGENTS.md` |
-
-Eftersom en symlink behåller sitt eget filnamn får alla instruktionsfiler samma
-innehåll. Du redigerar bara `AGENTS.md`. Pi-specifika extensions, skills, teman och
-lokala modeller lever i `pi/` — se `pi/README.md`.
-
-## Installera
+## Install or refresh
 
 ```sh
-./install.sh --dry-run        # se vad som händer, ändrar inget
-./install.sh                  # säker standardprofil; filer backas upp till .bak-<datum>
-./install.sh --no-bootstrap   # bara konfiguration — installera inga externa verktyg
-./install.sh --auto-approve   # explicit opt-in; kräver grönt agent-safety doctor
+./install.sh --refresh-guidance --dry-run
+./install.sh --refresh-guidance
 ```
 
-Scriptet symlinkar instruktionsfilerna, lägger skills i `~/.claude/skills/` och
-`~/.codex/skills/`, tar bort den pensionerade router-hooken
-från `~/.claude/settings.json` (med `jq`; annars skrivs en manuell instruktion ut),
-installerar katastrofhooken och länkar den repoägda Pi-konfigurationen till
-`~/.pi/agent/`. Finns `omp` (Oh My Pi) installerat länkas `pi/models.json` även till
-`~/.omp/agent/models.json`, så att de lokala modellerna syns i båda runtimes från
-samma fil. Det länkar också
-`model-routing.json` och `safety-policy.json` till `~/.config/agent-config/` samt
-installerar `agent-model-route` och `agent-safety` i `~/.local/bin/`. Starta om
-agenten efteråt.
+Guidance refresh updates global instructions, conditional documentation links,
+repo-owned skills/helper definitions, and routing discovery. It removes obsolete
+repo-owned skill links (including dangling ones) and the old per-prompt router
+hook. It updates Pi/OpenCode skill discovery and narrowly excludes legacy Orca
+resources from Pi. Personal permissions, models, packages, themes, extension
+files, and installed runtimes are preserved. It does not bootstrap tools.
 
-Det **bootstrappar** också verktygen configen förutsätter (om de saknas): installerar
-Node/npm (via Homebrew), Pi (via `pi.dev/install.sh`) och Node-beroendena för våra
-Pi-extensions. Stäng av med `--no-bootstrap`.
+The supported edited settings are plain JSON. Malformed JSON, JSONC comments, or
+unsupported edited shapes fail before cleanup. Foreign skill links/directories
+are preserved with a collision report. Guidance refresh requires Node; full
+installation also uses jq for policy-managed settings.
 
-### Utvecklingskoordinering genom Orca
-
-Den koordinerande agentsessionen äger koordineringen av utvecklingsuppdrag men inte
-källkodsarbetet. Den repoägda skillen `orca-development-orchestrator` instruerar
-koordinatorn att samla kontrollplanskontext, preflighta Orca och safety-policyn,
-skicka avgränsade worker-kontrakt och verifiera test-, review- och QA-evidens.
-Pi-workers (lokala Qwen-modeller eller OpenRouter-frontier) utför undersökning,
-design, implementation, felsökning, test, review och manuell QA i Orca-ägda
-worktrees. Rena kunskapsfrågor besvaras fortfarande
-direkt. Arbetsuppgifter spåras som Markdown-filer i develop-vaultet under
-`Projects/{projekt}/tasks|planned|done`, inte i Linear.
-
-## Avinstallera
+Full setup on a new machine retains the existing permission-profile behavior:
 
 ```sh
-./uninstall.sh --dry-run              # se vad som skulle tas bort
-./uninstall.sh                    # ta bort repo-kopplingar
-./uninstall.sh --keep-permissions # lämna approval/sandbox-inställningar orörda
+./install.sh --dry-run --no-bootstrap
+./install.sh                  # bootstrap missing tools and apply safe profile
+./install.sh --no-bootstrap   # full configuration, including permissions
+./install.sh --auto-approve   # explicit elevated profile; safety doctor required
 ```
 
-Avinstallern är konservativ: den tar bort symlänkar/config-rader som pekar på detta
-repo och repoägda skill-länkar, men inte främmande skill-länkar eller backupfiler.
-Den raderar inte repot, Pi-autentisering, sessionshistorik eller externa verktyg som
-Node/Pi.
+`--refresh-guidance` cannot be combined with a permission-profile flag. Full
+installation changes permission defaults, selects the repo Pi theme, removes
+listed retired Pi packages, and links Pi runtime resources. Use guidance refresh
+when updating instructions on an already personalized machine.
 
-Repoet innehåller fokuserade skills för bland annat TDD, implementation, diagnostik,
-prototyper, grillning, domänmodellering, PRD:er, issues, review och QA. Installern
-symlinkar samma skills till Claude Code och Codex; Pi registrerar samma katalog.
-Orca-relaterade discovery-skills som `orca-cli`, `orchestration`, emulatorstyrning,
-Linear och computer-use är också repoägda och följer därför med till andra datorer.
-De laddar sin fulla, versionsmatchade referens från den installerade `orca`-binären,
-så Orca behöver fortfarande vara installerat separat på målmaskinen.
+## What is shared
 
-Pi har dessutom sitt eget extension- och minnessystem — se `pi/`.
+| Harness | Instructions | Skills |
+| --- | --- | --- |
+| Codex | ~/.codex/AGENTS.md | ~/.codex/skills links |
+| Claude Code | ~/.claude/CLAUDE.md | ~/.claude/skills links |
+| Pi | ~/.pi/agent/AGENTS.md | shared path in Pi settings |
+| OpenCode | ~/.config/opencode/AGENTS.md | explicit skills.paths registration |
+| Gemini | ~/.gemini/GEMINI.md | no skill-discovery guarantee from this installer |
 
-### Permissions-profiler
+The instruction files link to AGENTS.md. Conditional references are reachable
+through ~/.config/agent-config/docs, and the review fallback through
+~/.config/agent-config/REVIEW.md. Restart your agent after changing its guidance.
+Native skill catalogs owned by plugins/apps are outside this repository's control;
+if an external Orca plugin remains visible, disable it in the owning application.
 
-Default är **safe**: agentmiljöerna behåller prompts och workspace-sandboxing. Det
-gamla flaggnamnet fungerar fortfarande explicit:
+## Active skills
+
+Automatically available for matching tasks: analyze-sessions, pdf-reader,
+web-debug, youtube-transcript, model-routing, tdd, diagnosing-bugs,
+codebase-design, code-review, grilling, and domain-modeling. Descriptions limit
+activation: for example, domain-modeling changes a model; merely reading a term
+is not a documentation-writing task.
+
+Explicit-only workflows:
+
+- **grill-me:** a decision-focused interview.
+- **grill-with-docs:** an interview plus agreed domain documentation.
+- **to-spec:** synthesize a proportional local specification.
+- **implement:** execute the supplied task/spec with checks and self-review.
+
+These use both disable-model-invocation frontmatter (Claude/Pi) and Codex
+allow_implicit_invocation metadata. Other harness support is not assumed.
+The deprecated catalog is reference material, not an active skill source.
+See [skill provenance](docs/skill-provenance.md) for the pinned upstream revision,
+license, and deliberate local adaptations. Updates are reviewed imports, not an
+automatically updating upstream plugin.
+
+## Verification and review
+
+Use vertical TDD for behavior changes, parser/dry-run checks for configuration,
+and relevant tests plus final diff inspection. A separate helper is useful when
+it adds confidence, not a required sequence for every change. REVIEW.md accepts
+the actual request as its contract; ordinary work does not need formal artifacts.
+
+Strict cross-provider review is a selected mode: reviewer/deep with actual author
+provenance, no model/reasoning override, and an approved different-family target.
+See [routing](docs/workflows/model-routing.md). Resolving a route does not authorize
+a paid run or sending unrequested data to another provider.
 
 ```sh
-./install.sh --safe-profile
+python3 -m unittest discover -s tests -p guidance_test.py
+node --test tests/skill_catalog_test.mjs
+bash tests/install_test.sh
+bash tests/uninstall_test.sh
+bash tests/model_routing_test.sh
+./evals/run.sh
+npm --prefix pi test
+npm --prefix pi run check
 ```
 
-För en betrodd personlig maskin kan unrestricted auto-approve väljas explicit:
+The Pi checks use dependencies installed under pi/node_modules. Behavioral skill
+scenarios live under evals/scenarios; capture real agent outputs/tool traces to
+evaluate them. Static metadata checks do not prove model behavior, and example
+review text is not an actual agent evaluation.
 
-```sh
-./install.sh --auto-approve
-```
+## Safety and removal
 
-Installern länkar först policyn och hooken och kräver sedan att
-`agent-safety doctor --profile auto-approve` är grönt innan permissiva
-permission-nycklar skrivs. Dry-run visar kontrollen utan att ändra något.
-
-Profilerna löses ur `safety-policy.json` och mergas in i respektive config, eftersom
-filerna även håller maskin-state som tema och auth:
-
-| Harness | Safe default | Explicit auto-approve |
-|---------|--------------|-----------------------|
-| Claude Code | `default` | `bypassPermissions` |
-| Codex | `on-request` + `workspace-write` | `never` + `danger-full-access` |
-| OpenCode | `ask` | `allow` |
-| Pi | project trust `ask` | project trust `always` |
-
-`--auto-approve` tar fortfarande bort breda bekräftelsegrindar. Katastrofhooken är en
-nödbroms mot vissa shellmisstag, inte en sandbox och inte skydd mot motsvarande handling
-via Python, API:er, MCP-verktyg eller harnesses utan verifierat hookstöd. Återgå med
-`./install.sh --safe-profile`.
-
-### Safety authority
-
-Policyn kan inspekteras utan att ändra något:
+safety-policy.json owns operation decisions and execution profiles. Permissions,
+sandboxing, hooks, and routing never grant extra task authority. The catastrophic
+shell guard covers its tested command patterns, not every equivalent API action.
 
 ```sh
 agent-safety decide --operation read --mode interactive --authorized false
-agent-safety decide --operation external-write --mode autonomous --authorized false
-agent-safety profile --profile autonomous --harness codex --format json
 agent-safety doctor
+./uninstall.sh --dry-run
+./uninstall.sh --keep-permissions
 ```
 
-`--authorized true` betyder att den anropande adaptern redan har fastställt ett exakt
-användarmandat i uppdraget eller den godkända planen. Kommandot autentiserar inte
-mandatet och agenten får aldrig sätta värdet utifrån en preferens, en oracle-bedömning
-eller själva subagent-spawnen. `deny` kan aldrig övertrumfas.
+Default uninstall resets supported permission settings to the safe profile;
+--keep-permissions leaves them untouched. Removal cleans this checkout's links and
+discovery entries, including links to skills retired since installation. It keeps
+foreign files, backups, runtime auth, sessions, existing worktrees, and the repo.
 
-Varje profil har ett explicit doctor-scope. `repository` provar de gemensamma
-repo-kontrollerna för workspace-sandboxad autonomi; `installed-profile` verifierar
-dessutom installerade hooks, länkar och harness-inställningar innan en förhöjd profil
-får aktiveras.
-
-## Innehåll
-
-- `AGENTS.md` — liten sanningskälla för stabil defaultpolicy och pekare till on-demand-procedurer.
-- `model-routing.json` — provider-oberoende roller, tiers, presets och
-  harness-bindningar.
-- `safety-policy.json` — kanoniska operationsbeslut och exekveringsprofiler.
-- `scripts/resolve-model-route.mjs` — validerar och löser en logisk route till aktivt
-  harness.
-- `scripts/agent-safety.mjs` — `decide`, `profile`, `check-command`, hook-adapter och
-  `doctor` genom samma publika interface.
-- `CLAUDE.md`, `GEMINI.md` — tunna pekare (`@./AGENTS.md`) för manuell kopiering om du
-  inte vill symlinka.
-- `preferences.md` — mina stående preferenser; preference-oracle svarar utifrån denna. Fyll i den.
-- `skills/` — den aktiva, avskalade skill-katalogen: `complexity-router` och
-  `model-routing` (processkritiska — T0-T3-klassning och spawn-routing) plus
-  `analyze-sessions`, `pdf-reader`, `web-debug`, `youtube-transcript` från
-  [amosblomqvist/pi-config](https://github.com/amosblomqvist/pi-config).
-- `deprecated/skills/` — den tidigare skill-katalogen (orkestrering, TDD-flöden
-  m.m.). Laddas inte som skills; behålls som referens.
-- `REVIEW.md` — review-policyn (tre pass: bugs, security, compliance) som agentiska
-  reviewers följer; fallback för repos utan egen `REVIEW.md`.
-- `agents/` — repoägda Claude Code-subagents (`verifier`, `researcher`,
-  `simplifier`); installern länkar dem till `~/.claude/agents/`.
-- `evals/` — principbaserade evals (deterministiska + DeepEval G-Eval) som
-  regressionstestar agentkonfigurationen; kör `./evals/run.sh` vid ändringar av
-  AGENTS.md, skills, hooks eller registries.
-- `hooks/deny-dangerous.sh` och `hooks/dangerous-patterns.txt` — tunn PreToolUse-adapter
-  och testad klassificering av katastrofala shellkommandon.
-- `hooks/settings-snippet.json` — hook-config att klistra in manuellt vid behov.
-- `install.sh` — symlinkar instruktionsfiler + alla skills, säkerhetshooken och Pi-configen;
-  bootstrappar Node/Pi och installerar beroenden för Pi-extensionerna.
-- `uninstall.sh` — tar bort repo-kopplingar och kan återställa agenternas
-  permission-profiler till säkrare defaults.
-- `pi/` — repoägda Pi-extensions, Pi-skills, tema, lokala modeller och Node-beroenden.
-  Se `pi/README.md`.
-
-## Lager av styrka
-
-1. **AGENTS.md** (portabelt) — minimal, stabil policy i alla harness.
-2. **skills** — `complexity-router`, `model-routing` och övriga procedurer laddas vid behov.
-3. **register** — provider- och modellbindningar hålls utanför promptpolicyn.
-4. **harness/Orca-adaptrar** — verkställer routing vid dispatch/spawn.
-5. **safety authority + hooks** — deterministiska operationsbeslut och katastrofdeny
-   där harnesset exponerar ett verifierat hookläge.
-
-## Brasklapp
-
-Safety-policyn, sandboxen och säkerhetshooken ger mekaniska lager, men de täcker inte alla
-verktygsytor. Instruktioner behövs fortfarande för MCP/API/browser-operationer och andra
-harnesses som saknar verifierad pre-execution-adapter. Kör `agent-safety doctor` för att
-se exakt vad den installerade profilen kan bevisa.
+Project/vault context lives in [docs/project-context.md](docs/project-context.md).
+Pi-specific tools and extensions are documented in [pi/README.md](pi/README.md).

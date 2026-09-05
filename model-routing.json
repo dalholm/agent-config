@@ -16,6 +16,18 @@
     "zai": {
       "family": "zai",
       "local": false
+    },
+    "openai": {
+      "family": "openai",
+      "local": false
+    },
+    "openai-codex": {
+      "family": "openai",
+      "local": false
+    },
+    "anthropic": {
+      "family": "anthropic",
+      "local": false
     }
   },
   "defaultRoute": {
@@ -169,6 +181,16 @@
           "model": "z-ai/glm-5.3"
         },
         "zai": {
+          "harness": "pi",
+          "provider": "moonshot",
+          "model": "moonshotai/kimi-k3"
+        },
+        "openai": {
+          "harness": "pi",
+          "provider": "moonshot",
+          "model": "moonshotai/kimi-k3"
+        },
+        "anthropic": {
           "harness": "pi",
           "provider": "moonshot",
           "model": "moonshotai/kimi-k3"

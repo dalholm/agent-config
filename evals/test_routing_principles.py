@@ -1,7 +1,6 @@
 """Deterministic principle evals for the agent configuration.
 
-Each test encodes a standing principle from AGENTS.md or the develop vault's Infra
-note. They must hold for every future edit of the registries, so a change that
+Each test encodes a scoped invariant of the standalone routing registry. They must hold for every future edit of the registries, so a change that
 breaks one is a policy change and needs an explicit decision, not a silent edit.
 """
 
@@ -53,8 +52,8 @@ def test_hybrid_bindings_stay_local_below_deep() -> None:
 
 
 def test_every_provider_family_has_a_cross_family_reviewer() -> None:
-    """AGENTS.md §4: a provider family never performs the final review of its
-    own work, and every family that can author work has a frontier reviewer."""
+    """Strict routed review: a provider family never reviews its own work,
+    and every registered author family has a frontier reviewer."""
     reg = registry()
     review_map = reg["dispatch"]["independentReview"]["byAuthorProviderFamily"]
     families = {p["family"] for p in reg["providers"].values()}
@@ -75,8 +74,8 @@ def test_every_provider_family_has_a_cross_family_reviewer() -> None:
 
 
 def test_automatic_routes_resolve_to_real_bindings() -> None:
-    """Every automatic dispatch route must land on an explicit binding, so Orca
-    never silently falls through to an unintended model."""
+    """Every selected standalone dispatch route lands on an explicit binding
+    instead of silently falling through to an unintended model."""
     reg = registry()
     for route in reg["dispatch"]["automaticRoutes"]:
         harness = reg["harnesses"][route["harness"]]

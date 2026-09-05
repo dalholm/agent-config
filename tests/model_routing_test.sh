@@ -87,6 +87,21 @@ assert.throws(
   /reviewOfHarness.*required/,
 );
 
+// Native sessions keep their model; strict reviews use known author provenance.
+for (const [harness, family] of [["codex", "openai"], ["claude", "anthropic"]]) {
+  const native = routing.resolveModelRoute(registry, {harness, role: "coder", tier: "deep"});
+  assert.equal(native.strategy, "inherit");
+  assert.equal(native.model, undefined);
+  const review = routing.resolveDispatchRoute(registry, {
+    role: "reviewer", tier: "deep", reviewOfHarness: harness, reviewOfProviderFamily: family,
+  });
+  assert.equal(review.provider, "moonshot");
+  assert.notEqual(review.providerFamily, family);
+}
+assert.throws(() => routing.resolveDispatchRoute(registry, {
+  role: "reviewer", tier: "deep", reviewOfHarness: "codex", reviewOfProviderFamily: "unknown-vendor",
+}), /unknown reviewOfProviderFamily/);
+
 // Registry validation guards.
 assert.throws(
   () => routing.validateModelRoutingRegistry({ schemaVersion: 2 }),

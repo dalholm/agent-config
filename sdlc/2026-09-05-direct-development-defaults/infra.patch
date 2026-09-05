@@ -1,0 +1,33 @@
+--- a/Develop/Infra.md
++++ b/Develop/Infra.md
+@@ -15,5 +15,6 @@
+ 
+-All agent work runs through the Pi harness. Other harnesses (Claude Code, Codex)
+-exist only as inert inherit stubs in the routing registry for explicit user choice;
+-no automatic route or review lane uses them.
++Interactive work stays in the selected native session and model. Standalone Pi
++routing is optional and applies only when explicitly chosen. Native Claude Code
++and Codex sessions do not pass through Pi; their registry entries preserve the
++selected model. Orca is not used for new work (decision: 2026-09-05).
+ 
+@@ -312,4 +313,5 @@
+ 
+-The approved remote/frontier options are OpenRouter models, not the OpenAI Codex
+-model list. They are registered as separate Pi providers per model vendor so that
++For explicitly selected standalone Pi dispatch, the approved remote/frontier
++bindings below use OpenRouter. Native Codex/Claude sessions keep their own selected
++model and are not limited to this Pi catalog. They are registered as separate Pi providers per model vendor so that
+ independent review can cross provider families:
+@@ -328,5 +330,4 @@
+ 
+-For each incoming request, a judge should classify the task and dispatch accordingly.
+-`model-routing.json` implements this table; different models serve different
+-assignments:
++When standalone Pi dispatch is explicitly chosen, `model-routing.json` implements
++the following bindings. There is no per-request judge for native interactive work:
+ 
+@@ -337,3 +338,3 @@
+ | **High — research & design** | Deep research synthesis and product/system design work. | `zai` / `z-ai/glm-5.3` (`GLM 5.3 Max`). |
+-| **Independent review** | Final review of completed work; must cross provider families. | Kimi reviews local- and GLM-authored work; GLM reviews Kimi-authored work. |
++| **Strict cross-provider review** | Only when explicitly required; deep tier with known author provenance. | Kimi reviews local-, GLM-, OpenAI-, and Anthropic-authored work; GLM reviews Kimi-authored work. |
+ 

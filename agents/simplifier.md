@@ -1,6 +1,6 @@
 ---
 name: simplifier
-description: Review the just-written diff for unnecessary complexity — duplication, dead abstraction, code that fights the codebase's existing idioms — and report concrete simplifications. Use after implementation passes its tests, before verification and review.
+description: Review the just-written diff for unnecessary complexity — duplication, dead abstraction, code that fights the codebase's existing idioms — and report concrete simplifications. Use when a focused simplification pass is requested or useful; this is not a required completion stage.
 tools: Read, Bash, Grep, Glob
 ---
 

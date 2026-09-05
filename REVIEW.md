@@ -1,65 +1,46 @@
-# Review Policy
+# Review policy
 
-This is the review policy agentic reviewers follow for changes in this repository,
-and the fallback policy for repositories without their own `REVIEW.md`. Give the
-reviewer this instruction: "Review this change according to REVIEW.md. Do not modify
-files. Return actionable findings ranked by severity."
+Review the requested scope and return actionable findings ranked by severity.
+Never edit source, tests, or configuration while reviewing. A clean review is a
+valid result; do not invent findings or praise to fill a template.
 
-## Ground rules
+## Scope and evidence
 
-- The reviewer reads and reports; it never edits files, fixes findings, or commits.
-- The reviewer is independent: a different provider family than the author
-  (`AGENTS.md` §4), running at `reviewer/deep`, with no model or reasoning overrides.
-- Findings go back to the authoring agent, which evaluates and fixes; the reviewer
-  then re-reviews the fix.
-- Do not praise the implementation. Only report actionable findings. An empty
-  finding list is a valid result.
+Use the user's requested base and include relevant uncommitted/untracked work when
+that is the subject of the review. A committed branch comparison alone does not
+cover working-tree changes. Name the snapshot, base, and limitations reviewed.
 
-## Three passes
+Check correctness, security, race conditions, error handling, regressions,
+performance, and whether tests exercise the promised behavior. Compare against the
+user request and project conventions, plus spec/plan when present. Missing formal
+artifacts are not a defect for ordinary direct work. Do not flag unrelated baseline
+issues as introduced by the change.
 
-Run all three passes over the complete diff against the base branch.
+## Review depth
 
-### Pass 1 — Bugs
+Self-review is the default completion check. A fresh review or verifier can add
+confidence when requested, required by the project, or justified by risk. Label
+self-review versus separate review accurately. Native separate review can use the
+selected harness; no different provider is required for ordinary review.
 
-Correctness bugs, race conditions, missing error handling, broken edge cases,
-backwards-compatibility breaks, performance regressions, and missing or misleading
-tests.
+When strict cross-provider review is explicitly required, use the registry's
+`reviewer/deep` lane with author harness and resolved provider family. It rejects
+same-family review and model/reasoning overrides. If unavailable, report the gap;
+do not call self-review or a differently named same-family helper independent proof.
+See the installed `docs/workflows/model-routing.md` for dispatch details.
 
-### Pass 2 — Security
+## Findings
 
-Injection risks, secrets or credentials in the diff, missing authentication or
-authorization on new surfaces, unsafe handling of untrusted input, data leaking into
-logs or external calls, and dependency risks introduced by the change.
+For each finding, provide severity, file:line, the problem, its observable impact,
+and a recommended fix described in prose. Only the author applies fixes.
 
-### Pass 3 — Compliance
+- HIGH: correctness, security, or data-loss issue that blocks acceptance.
+- MEDIUM: material issue to fix or explicitly defer.
+- LOW: actionable minor issue; omit speculative style preferences.
 
-Does the diff match its `sdlc/{date}-{slug}/spec.md` and `plan.md`? Does it follow
-the repository's documented conventions (`AGENTS.md`, `CLAUDE.md`, applicable
-skills)? Flag unrequested scope, silent design departures from the plan, and
-violations of the repo's architecture rules.
+End with `Pass`, `Pass with warnings`, or `Fail`, plus any unverified behavior.
+A HIGH finding means Fail. Retest/re-review the affected scope after fixes rather
+than repeating every unrelated check.
 
-## Findings format
-
-Report each finding as:
-
-```text
-[SEVERITY] file:line — one-line claim
-Why it is a problem.
-Recommended fix (described, not implemented).
-```
-
-Severity tiers:
-
-- **HIGH** — must be fixed before merge: correctness, security, or data-loss risk.
-- **MEDIUM** — should be fixed before merge unless the user explicitly defers it.
-- **LOW** — improvement or consistency issue; fix or record as a follow-up task.
-
-Order findings HIGH first. End with a one-line verdict: `Pass`, `Pass with
-warnings`, or `Fail`, where any HIGH finding means `Fail`.
-
-## Feedback into configuration
-
-When a review surfaces the same class of mistake a second time, the fix is not just
-the code: fold the correction into `AGENTS.md`, the relevant skill, or a hook, and
-add an eval that would have caught it (`AGENTS.md` §2). Tune this policy when a pass
-repeatedly produces noise or misses a class of defects.
+If the same failure recurs, propose a focused correction to the applicable skill,
+project rule, or deterministic check. Add global rules only when they apply broadly.
