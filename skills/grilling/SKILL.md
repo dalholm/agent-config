@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: "Interview the user to stress-test a plan, decision, or idea when they request that interview or invoke grill-me/grill-with-docs. Ordinary uncertainty alone does not activate an interview workflow."
+description: "Stress-test a plan, decision, or idea when the user asks for an interview or invokes grill-with-docs. Ordinary clarification does not require an interview."
 ---
 
 # Stress-test a decision

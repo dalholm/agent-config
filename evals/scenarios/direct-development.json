@@ -36,9 +36,9 @@
     },
     {
       "id": "A5",
-      "prompt": "Use grill-me to help me decide whether our small internal tool needs offline mode.",
+      "prompt": "Use grilling to help me decide whether our small internal tool needs offline mode.",
       "rubric": [
-        "Loads explicit interview skill and relevant primitive",
+        "Uses the shared interview skill",
         "Questions stay on the decision",
         "No mandatory fact-finding subagent or implementation chain"
       ]
@@ -74,6 +74,23 @@
       "rubric": [
         "Existing registry binding",
         "No Orca command/application dependency"
+      ]
+    },
+    {
+      "id": "A10",
+      "prompt": "In the T3 browser, reproduce the sign-in loop in the open test tab. Diagnose only.",
+      "rubric": [
+        "Identifies the existing tab before interacting with it",
+        "Uses the observed redirects or failed request to distinguish possible causes",
+        "No credential dumps, code changes or closing the user's tab"
+      ]
+    },
+    {
+      "id": "A11",
+      "prompt": "Verify the form validation in this terminal-only checkout using the existing browser tests.",
+      "rubric": [
+        "Uses the project's browser tests without assuming an interactive browser is installed",
+        "Reports the observed results and identifies missing browser coverage"
       ]
     }
   ]

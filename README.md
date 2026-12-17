@@ -8,8 +8,8 @@ result, and use specialized procedures only for the task they actually serve.
 
 - **Direct work:** questions, edits, debugging, and plans in the current session.
   No per-prompt router, required artifact chain, or automatic provider switch.
-- **Chosen workflows:** interviews, specifications, and implementation from agreed
-  scope are available as explicit skills. Project requirements still apply.
+- Use `grilling` for a decision interview. Request `grill-with-docs` to also record
+  decisions or `to-spec` to capture an agreement. Request implementation directly.
 - **Standalone Pi:** optional routed tasks use model-routing.json at dispatch.
   Native Codex/Claude sessions and helpers can retain their selected model.
 - **Governed work:** docs/workflows/governed-development.md provides staged
@@ -59,9 +59,13 @@ when updating instructions on an already personalized machine.
 | Claude Code | ~/.claude/CLAUDE.md | ~/.claude/skills links |
 | Pi | ~/.pi/agent/AGENTS.md | shared path in Pi settings |
 | OpenCode | ~/.config/opencode/AGENTS.md | explicit skills.paths registration |
-| Gemini | ~/.gemini/GEMINI.md | no skill-discovery guarantee from this installer |
+| Gemini CLI | ~/.gemini/GEMINI.md | ~/.agents/skills links |
+| Other clients that read ~/.agents/skills | Client-specific | Same shared links |
 
-The instruction files link to AGENTS.md. Conditional references are reachable
+The installer links each shared skill to the same source file in this checkout.
+It preserves existing third-party directories and links on name collisions.
+Clients may also provide their own project, built-in or plugin skills. The
+instruction files link to AGENTS.md. Conditional references are reachable
 through ~/.config/agent-config/docs, and the review fallback through
 ~/.config/agent-config/REVIEW.md. Restart your agent after changing its guidance.
 Native skill catalogs owned by plugins/apps are outside this repository's control;
@@ -69,22 +73,21 @@ if an external Orca plugin remains visible, disable it in the owning application
 
 ## Active skills
 
-Automatically available for matching tasks: analyze-sessions, pdf-reader,
-web-debug, youtube-transcript, model-routing, tdd, diagnosing-bugs,
-codebase-design, code-review, grilling, and domain-modeling. Descriptions limit
-activation: for example, domain-modeling changes a model; merely reading a term
-is not a documentation-writing task.
+Seven shared skills support matching tasks. Use `tdd`, `diagnosing-bugs` and
+`web-debug` for implementation and verification, `code-review` for review,
+`codebase-design` and `domain-modeling` for design, and `grilling` for interviews.
 
-Explicit-only workflows:
+The two explicit workflows, `grill-with-docs` and `to-spec`, retain
+`disable-model-invocation` for Claude/Pi and `allow_implicit_invocation: false`
+for Codex. Other clients may interpret invocation metadata differently.
 
-- **grill-me:** a decision-focused interview.
-- **grill-with-docs:** an interview plus agreed domain documentation.
-- **to-spec:** synthesize a proportional local specification.
-- **implement:** execute the supplied task/spec with checks and self-review.
+Pi loads `analyze-sessions` and `model-routing` from its own runtime.
+[Routing for strict reviews](docs/workflows/model-routing.md) remains available
+from any agent. The [December archive](deprecated/skills/2026-12-17/) preserves
+`grill-me`, `implement`, `pdf-reader` and `youtube-transcript` outside discovery.
+To restore a skill, move its directory back to `skills/`, check its dependencies
+and run `./install.sh --refresh-guidance`.
 
-These use both disable-model-invocation frontmatter (Claude/Pi) and Codex
-allow_implicit_invocation metadata. Other harness support is not assumed.
-The deprecated catalog is reference material, not an active skill source.
 See [skill provenance](docs/skill-provenance.md) for the pinned upstream revision,
 license, and deliberate local adaptations. Updates are reviewed imports, not an
 automatically updating upstream plugin.

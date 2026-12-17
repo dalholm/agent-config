@@ -16,7 +16,7 @@ runtime state such as authentication and session history in place.
 - `extensions/ui-customization` — customized status bar.
 - `extensions/workflows` — reusable multi-step workflows.
 - `themes/github-dark-default.json` — the default Pi theme.
-- `skills/` — instructions for the background-terminal and subagent tools.
+- `skills/` — background terminals, subagents, Pi session analysis and standalone model routing.
 - `models.json` — local LM Studio providers and models.
 
 Firecrawl is deliberately not included. Web search can be added later when there is a
@@ -25,11 +25,9 @@ real need and an API key has been configured.
 ## Shared instructions and skills
 
 Pi reads the same `AGENTS.md` as the other coding agents. The installer also registers
-the repository's top-level `skills/` directory in Pi settings, so the complexity
-router and the focused engineering skills remain shared across harnesses.
-Pi also auto-discovers `~/.agents/skills`. The installer disables only names already
-owned by this repository to avoid collision warnings while preserving skills that
-exist solely in `~/.agents/skills`.
+the repository's top-level `skills/` directory in Pi settings. Pi auto-discovers
+`~/.agents/skills`, so the installer excludes duplicate names there and filters
+retired Orca resources. Other personal skills remain available.
 
 Pi-specific extensions and skills stay in this directory. General agent instructions
 stay at the repository root.

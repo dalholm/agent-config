@@ -22,15 +22,12 @@ grep -Fq "$test_home/.pi/agent/node_modules" <<<"$output" || {
   exit 1
 }
 
-grep -Fq "$test_home/.claude/skills/analyze-sessions" <<<"$output" || {
-  echo "install.sh does not link shared skills into ~/.claude/skills" >&2
-  exit 1
-}
-
-if grep -Fq "$test_home/.claude/skills/complexity-router ->" <<<"$output"; then
-  echo "install.sh reinstalls the retired workflow router" >&2
-  exit 1
-fi
+for skill in complexity-router analyze-sessions grill-me implement model-routing pdf-reader youtube-transcript; do
+  if grep -Fq "/skills/$skill ->" <<<"$output"; then
+    echo "install.sh still links $skill as a shared skill" >&2
+    exit 1
+  fi
+done
 
 for agent in verifier researcher simplifier; do
   grep -Fq "$test_home/.claude/agents/$agent.md" <<<"$output" || {
@@ -40,21 +37,15 @@ for agent in verifier researcher simplifier; do
 done
 
 active_skills=(
-  analyze-sessions
   tdd
   diagnosing-bugs
   codebase-design
   code-review
   grilling
   domain-modeling
-  grill-me
   grill-with-docs
   to-spec
-  implement
-  model-routing
-  pdf-reader
   web-debug
-  youtube-transcript
 )
 for skill in "${active_skills[@]}"; do
   test -f "$PWD/skills/$skill/SKILL.md" || {

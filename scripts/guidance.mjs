@@ -21,7 +21,12 @@ const retired = new Set(["complexity-router"]);
 const skillRoot = join(repo, "skills");
 const names = readdirSync(skillRoot).filter((name) =>
   !retired.has(name) && existsSync(join(skillRoot, name, "SKILL.md"))).sort();
-const previousNames = new Set([...names, ...retired,
+const previousCatalog = [
+  "analyze-sessions", "code-review", "codebase-design", "diagnosing-bugs",
+  "domain-modeling", "grill-me", "grill-with-docs", "grilling", "implement",
+  "model-routing", "pdf-reader", "tdd", "to-spec", "web-debug", "youtube-transcript",
+];
+const previousNames = new Set([...names, ...retired, ...previousCatalog,
   ...readdirSync(join(repo, "deprecated/skills"))]);
 const at = (rel) => join(home, rel);
 const stat = (path) => { try { return lstatSync(path); } catch (e) {
@@ -103,14 +108,15 @@ function link(source, path, preserveCollision = false) {
   symlinkSync(source, path);
 }
 
-const skillDestinations = [at(".claude/skills"), at(".codex/skills"), at(".agents/skills"), at(".pi/agent/skills")];
-for (const dest of skillDestinations) {
+const skillDestinations = [at(".claude/skills"), at(".codex/skills"), at(".agents/skills")];
+const piSkills = at(".pi/agent/skills");
+for (const dest of [...skillDestinations, piSkills]) {
   if (!existsSync(dest)) continue;
   for (const name of readdirSync(dest)) {
     const path = join(dest, name);
     // Pi now discovers this catalog through settings; old per-skill links can
     // shadow refreshed skills even when their names remain active.
-    if (ownedSkill(path) && (removing || !names.includes(name) || inside(target(path), join(repo, "deprecated/skills")) || dest === at(".pi/agent/skills"))) removeLink(path);
+    if (ownedSkill(path) && (removing || !names.includes(name) || inside(target(path), join(repo, "deprecated/skills")) || dest === piSkills)) removeLink(path);
   }
 }
 
@@ -126,12 +132,10 @@ for (const [source, dest] of links) {
   if (removing) { if (target(dest) === source) removeLink(dest); }
   else link(source, dest);
 }
-for (const name of names) {
-  // .agents is externally managed; explicit Pi exclusions handle its duplicates.
-  for (const dest of skillDestinations.slice(0, 2)) {
-    const path = join(dest, name);
-    if (removing) { if (ownedSkill(path)) removeLink(path); }
-    else link(join(skillRoot, name), path, true);
+if (!removing) {
+  // Keep the native links and expose the same files to clients using .agents.
+  for (const dest of skillDestinations) {
+    for (const name of names) link(join(skillRoot, name), join(dest, name), true);
   }
 }
 for (const name of readdirSync(join(repo, "agents")).filter((n) => n.endsWith(".md"))) {
@@ -146,13 +150,20 @@ function isOldOwnedGroup(entry) {
   if (!entry.startsWith(oldGroup) || !entry.endsWith("}/**")) return false;
   return entry.slice(oldGroup.length, -4).split(",").every((name) => previousNames.has(name));
 }
-// Exact, stable exclusion strings also make uninstall conservative and reversible.
-// Individual exclusions for retired names may belong to the user. Only the
-// current catalog and legacy grouped entries have a known installer shape.
-const duplicates = names.map((name) => `!${at(`.agents/skills/${name}`)}/**`);
+const excludeShared = (name) => `!${at(`.agents/skills/${name}`)}/**`;
+const duplicates = names.map(excludeShared);
 const orcaSkills = ["orca-*", "orchestration", "computer-use", "linear-tickets"];
+// Old individual exclusions may be personal. Only migrate the complete, ordered
+// installer block, including its Orca suffix when those files have been archived.
+const configured = pi.skills ?? [];
+const start = configured.indexOf(skillRoot);
+if (start >= 0 && previousCatalog.every((name, i) => configured[start + 1 + i] === excludeShared(name))) {
+  const end = start + 1 + previousCatalog.length;
+  const hasOrca = orcaSkills.every((name, i) => configured[end + i] === excludeShared(name));
+  configured.splice(start, end - start + (hasOrca ? orcaSkills.length : 0));
+}
 const skillExclusions = [];
-for (const base of [at(".agents/skills"), at(".pi/agent/skills")]) {
+for (const base of [at(".agents/skills"), piSkills]) {
   for (const name of orcaSkills) {
     // Prefix is unambiguous. Shared names require an actual Orca skill header.
     const file = join(base, name, "SKILL.md");
@@ -162,11 +173,10 @@ for (const base of [at(".agents/skills"), at(".pi/agent/skills")]) {
 }
 const extensionExclusions = [`!${at(".pi/agent/extensions")}/orca-*.{ts,js}`];
 const managedSkills = new Set([...duplicates, ...skillExclusions]);
-const retained = (pi.skills ?? []).filter((entry) => entry !== skillRoot &&
+const retained = configured.filter((entry) => entry !== skillRoot &&
   entry !== join(repo, "deprecated/skills") &&
   entry !== at("develop/misc/skills/skills") && !isOldOwnedGroup(entry) && !managedSkills.has(entry));
-pi.skills = removing ? retained : [...retained, skillRoot,
-  ...names.map((name) => `!${at(`.agents/skills/${name}`)}/**`), ...skillExclusions];
+pi.skills = removing ? retained : [...retained, skillRoot, ...duplicates, ...skillExclusions];
 const keptExtensions = (pi.extensions ?? []).filter((entry) => !extensionExclusions.includes(entry));
 if (!removing || pi.extensions !== undefined)
   pi.extensions = removing ? keptExtensions : [...keptExtensions, ...extensionExclusions];

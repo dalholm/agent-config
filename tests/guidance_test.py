@@ -125,12 +125,42 @@ class GuidanceInstallTest(unittest.TestCase):
         self.invoke("--refresh-guidance")
         self.assertFalse(old.is_symlink())
 
-    def test_remove_archived_shared_skill_link_even_when_name_remains_active(self):
+    def test_refresh_replaces_archived_shared_link_and_preserves_foreign_skill(self):
         old = self.home / ".agents/skills/tdd"
         old.parent.mkdir(parents=True)
         old.symlink_to(REPO / "deprecated/skills/tdd")
+        foreign = self.write(".agents/skills/grilling/SKILL.md", "personal interview\n")
         self.invoke("--refresh-guidance")
+        self.assertEqual(old.resolve(strict=True), REPO / "skills/tdd")
+        self.assertEqual(foreign.read_text(), "personal interview\n")
+        self.invoke("--keep-permissions", script="uninstall.sh")
         self.assertFalse(old.is_symlink())
+        self.assertEqual(foreign.read_text(), "personal interview\n")
+
+    def test_shared_catalog_upgrades_across_agents_and_uninstalls(self):
+        bases = [".codex/skills", ".claude/skills", ".agents/skills"]
+        active = {p.parent.name for p in (REPO / "skills").glob("*/SKILL.md")}
+        retired = {"analyze-sessions", "grill-me", "implement", "model-routing",
+                   "pdf-reader", "youtube-transcript"}
+        for base in bases:
+            dest = self.home / base
+            dest.mkdir(parents=True)
+            for name in retired:
+                (dest / name).symlink_to(REPO / "skills" / name)
+        self.invoke("--refresh-guidance")
+        for base in bases:
+            dest = self.home / base
+            self.assertEqual({p.name for p in dest.iterdir()}, active)
+            for name in active:
+                self.assertEqual((dest / name).resolve(strict=True), REPO / "skills" / name)
+        oc = json.loads((self.home / ".config/opencode/opencode.jsonc").read_text())
+        self.assertEqual(oc["skills"]["paths"], [str(REPO / "skills")])
+        before = self.snapshot()
+        self.invoke("--refresh-guidance")
+        self.assertEqual(self.snapshot(), before)
+        self.invoke("--keep-permissions", script="uninstall.sh")
+        for base in bases:
+            self.assertFalse(list((self.home / base).iterdir()))
 
     def test_preserve_personal_exclusion_for_foreign_retired_name(self):
         self.write(".agents/skills/orchestration/SKILL.md", "Personal orchestration; unrelated tools.\n")
@@ -142,6 +172,31 @@ class GuidanceInstallTest(unittest.TestCase):
         self.invoke("--keep-permissions", script="uninstall.sh")
         pi = json.loads((self.home / ".pi/agent/settings.json").read_text())
         self.assertIn(exclusion, pi["skills"])
+
+    def test_pi_upgrade_replaces_only_the_old_installer_block(self):
+        names = [
+            "analyze-sessions", "code-review", "codebase-design", "diagnosing-bugs",
+            "domain-modeling", "grill-me", "grill-with-docs", "grilling", "implement",
+            "model-routing", "pdf-reader", "tdd", "to-spec", "web-debug", "youtube-transcript",
+        ]
+        base = self.home / ".agents/skills"
+        previous = [str(REPO / "skills"), *(f"!{base}/{name}/**" for name in names)]
+        previous.extend(f"!{base}/{name}/**" for name in [
+            "orca-*", "orchestration", "computer-use", "linear-tickets",
+        ])
+        personal = f"!{base}/implement/**"
+        settings = self.write(".pi/agent/settings.json", json.dumps({
+            "skills": [personal, *previous, "/user/skills"],
+        }))
+        self.invoke("--refresh-guidance")
+        installed = json.loads(settings.read_text())["skills"]
+        self.assertEqual(installed[:2], [personal, "/user/skills"])
+        self.assertEqual(installed.count(personal), 1)
+        self.assertNotIn(f"!{base}/pdf-reader/**", installed)
+        self.assertNotIn(f"!{base}/orchestration/**", installed)
+        self.assertIn(f"!{base}/tdd/**", installed)
+        self.invoke("--keep-permissions", script="uninstall.sh")
+        self.assertEqual(json.loads(settings.read_text())["skills"], [personal, "/user/skills"])
 
     def test_preserve_unrelated_brace_exclusions(self):
         original = f"!{self.home}/.agents/skills/{{personal,private}}/**"

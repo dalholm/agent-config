@@ -10,12 +10,16 @@ import { DefaultPackageManager } from "../pi/node_modules/@earendil-works/pi-cod
 import { SettingsManager } from "../pi/node_modules/@earendil-works/pi-coding-agent/dist/core/settings-manager.js";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
-const manual = ["grill-me", "grill-with-docs", "to-spec", "implement"];
+const automatic = [
+  "code-review", "codebase-design", "diagnosing-bugs", "domain-modeling",
+  "grilling", "tdd", "web-debug",
+];
+const manual = ["grill-with-docs", "to-spec"];
 
 test("Pi loads the selected catalog but omits explicit workflows from the automatic prompt", () => {
   const { skills, diagnostics } = loadSkillsFromDir({ dir: join(repo, "skills"), source: "test" });
   assert.deepEqual(diagnostics, []);
-  assert.equal(skills.length, 15);
+  assert.deepEqual(skills.map((s) => s.name).sort(), [...automatic, ...manual].sort());
   const prompt = formatSkillsForPrompt(skills);
   for (const name of manual) {
     assert(skills.some((s) => s.name === name && s.disableModelInvocation));
@@ -23,10 +27,17 @@ test("Pi loads the selected catalog but omits explicit workflows from the automa
     const metadata = readFileSync(join(repo, "skills", name, "agents/openai.yaml"), "utf8");
     assert.match(metadata, /allow_implicit_invocation: false/);
   }
-  for (const name of ["tdd", "diagnosing-bugs", "code-review", "codebase-design"]) {
+  for (const name of automatic) {
     assert(prompt.includes(`<name>${name}</name>`));
   }
-  assert(!skills.some((s) => s.name === "complexity-router" || s.name.startsWith("orca")));
+});
+
+test("Pi discovers its session tools and routing under the Pi runtime", () => {
+  const { skills, diagnostics } = loadSkillsFromDir({ dir: join(repo, "pi/skills"), source: "test" });
+  assert.deepEqual(diagnostics, []);
+  for (const name of ["analyze-sessions", "model-routing"]) {
+    assert(skills.some((skill) => skill.name === name), `missing Pi skill ${name}`);
+  }
 });
 
 for (const linkedRuntime of [false, true]) test(`installed Pi discovery excludes Orca and duplicates (linked runtime: ${linkedRuntime})`, async () => {
