@@ -10,9 +10,9 @@ This reference supports `orchestrator-flow` across T3 Code and standalone agent 
    - **Orchestrator (baseline)**:
      - `providerInstanceId: "claudeAgent"`, `model: "claude-fable-5-2"`, `options: { effort: "high" }` (or `"medium"`)
      - Fallback when `claudeAgent` is not signed in: `antigravity` / `claude-opus-5-5` or `codex` / `gpt-6.3-astra`
-   - **Executor (baseline — local Qwen 4 35B)**:
-     - `providerInstanceId: "opencode"`, `model: "mlx-serve/qwen4-35b-a3b-uncensored"` (MLX-Serve on `127.0.0.1:8001`)
-     - Alternate local route: `providerInstanceId: "opencode"`, `model: "ollama/qwen4:35b-a3b"` (Ollama on `127.0.0.1:11434`)
+   - **Executor (baseline — local Qwen 4 35B Uncensored, MLX)**:
+     - Primary (always prefer when up — much faster): `providerInstanceId: "opencode"`, `model: "mlx-serve/qwen4-35b-a3b-uncensored"` (MLX-Serve on `127.0.0.1:8001`)
+     - Fallback only if MLX-Serve is offline: `providerInstanceId: "opencode"`, `model: "ollama/qwen4:35b-a3b"` (Ollama on `127.0.0.1:11434`)
      - Quick liveness probe if unsure which local server is running:
        ```sh
        curl -sf --max-time 2 http://127.0.0.1:8001/v1/models >/dev/null && echo "mlx-serve: UP" || echo "mlx-serve: DOWN"
@@ -37,10 +37,11 @@ When T3 MCP tools (`orchestrator_capabilities`, `delegate_task`) are not present
 current session, dispatch stages using the user's confirmed local CLIs and measure
 wall-clock time around each invocation:
 
-- **OpenCode (local Qwen 4 35B)**:
+- **OpenCode (local Qwen 4 35B Uncensored — primary)**:
   ```sh
   opencode run --model mlx-serve/qwen4-35b-a3b-uncensored --format json "<prompt>"
-  # or: opencode run --model ollama/qwen4:35b-a3b --format json "<prompt>"
+  # fallback only if MLX-Serve is offline:
+  # opencode run --model ollama/qwen4:35b-a3b --format json "<prompt>"
   ```
   Capture the returned OpenCode `sessionID` (`ses_...`) and pass
   `--session executor:opencode:<sessionID>` to `collect-metrics.mjs`.

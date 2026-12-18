@@ -19,7 +19,7 @@ and task fit:
 | Stage | Preferred baseline model | Typical T3 target |
 | --- | --- | --- |
 | **Orchestrator** | Claude Fable 5.2 | `claudeAgent` / `claude-fable-5-2` |
-| **Executor** | Local Qwen 4 35B | `opencode` / `mlx-serve/qwen4-35b-a3b-uncensored` (or `ollama/qwen4:35b-a3b`) |
+| **Executor** | Local Qwen 4 35B Uncensored (MLX) | `opencode` / `mlx-serve/qwen4-35b-a3b-uncensored` (much faster; fallback to `ollama/qwen4:35b-a3b` only if MLX-Serve is offline) |
 | **Reviewer** | Gemini 4 Neon (High) | `antigravity` / `gemini-4-neon` (`thought_level: "high"`) |
 
 ## Step 1: Discover live models and ask for confirmation (mandatory every run)
@@ -31,8 +31,9 @@ use in each stage, accompanied by your best recommendation for this specific tas
    - **In T3 Code**: call `orchestrator_capabilities` (once per thread) to inspect enabled
      providers, `canRunChildTask`, auth constraints, exact model IDs, and options.
      When `opencode` is enabled and local models are omitted from the short list, check
-     `~/.config/opencode/opencode.jsonc` (or reachable local servers such as MLX-Serve on
-     `:8001` or Ollama on `:11434`) to verify which local `Qwen 4 35B` route is active.
+     `~/.config/opencode/opencode.jsonc` and verify that MLX-Serve (`127.0.0.1:8001`) is
+     serving `mlx-serve/qwen4-35b-a3b-uncensored` first (always prefer it over Ollama
+     `qwen4:35b-a3b` when up, since MLX Uncensored is significantly faster).
    - **Outside T3 Code** (Claude Code, Codex, OpenCode, Pi, Gemini CLI): read
      [harness-dispatch.md](./references/harness-dispatch.md) and verify which CLIs/local
      model endpoints are actually available.
