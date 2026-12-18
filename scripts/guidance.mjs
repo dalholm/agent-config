@@ -108,7 +108,7 @@ function link(source, path, preserveCollision = false) {
   symlinkSync(source, path);
 }
 
-const skillDestinations = [at(".claude/skills"), at(".codex/skills"), at(".agents/skills")];
+const skillDestinations = [at(".claude/skills"), at(".codex/skills"), at(".agents/skills"), at(".gemini/config/skills")];
 const piSkills = at(".pi/agent/skills");
 for (const dest of [...skillDestinations, piSkills]) {
   if (!existsSync(dest)) continue;
@@ -127,6 +127,7 @@ const links = [
   [join(repo, "REVIEW.md"), at(".config/agent-config/REVIEW.md")],
   [join(repo, "model-routing.json"), at(".config/agent-config/model-routing.json")],
   [join(repo, "scripts/resolve-model-route.mjs"), at(".local/bin/agent-model-route")],
+  [join(repo, "skills/orchestrator-flow/scripts/collect-metrics.mjs"), at(".local/bin/orchestrator-metrics")],
 ];
 for (const [source, dest] of links) {
   if (removing) { if (target(dest) === source) removeLink(dest); }

@@ -44,6 +44,7 @@ active_skills=(
   grilling
   domain-modeling
   grill-with-docs
+  orchestrator-flow
   to-spec
   web-debug
 )
@@ -54,6 +55,10 @@ for skill in "${active_skills[@]}"; do
   }
   grep -Fq "$test_home/.claude/skills/$skill" <<<"$output" || {
     echo "install.sh does not link $skill into Claude skills" >&2
+    exit 1
+  }
+  grep -Fq "$test_home/.gemini/config/skills/$skill" <<<"$output" || {
+    echo "install.sh does not link $skill into Antigravity/T3 skills" >&2
     exit 1
   }
 done
@@ -75,6 +80,11 @@ grep -Fq "$test_home/.config/agent-config/model-routing.json" <<<"$output" || {
 
 grep -Fq "$test_home/.local/bin/agent-model-route" <<<"$output" || {
   echo "install.sh does not expose the model-routing command" >&2
+  exit 1
+}
+
+grep -Fq "$test_home/.local/bin/orchestrator-metrics" <<<"$output" || {
+  echo "install.sh does not expose the orchestrator-metrics command" >&2
   exit 1
 }
 

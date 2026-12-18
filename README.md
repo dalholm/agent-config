@@ -60,6 +60,7 @@ when updating instructions on an already personalized machine.
 | Pi | ~/.pi/agent/AGENTS.md | shared path in Pi settings |
 | OpenCode | ~/.config/opencode/AGENTS.md | explicit skills.paths registration |
 | Gemini CLI | ~/.gemini/GEMINI.md | ~/.agents/skills links |
+| Antigravity / T3 Code | Client-specific | ~/.gemini/config/skills links |
 | Other clients that read ~/.agents/skills | Client-specific | Same shared links |
 
 The installer links each shared skill to the same source file in this checkout.
@@ -73,9 +74,12 @@ if an external Orca plugin remains visible, disable it in the owning application
 
 ## Active skills
 
-Seven shared skills support matching tasks. Use `tdd`, `diagnosing-bugs` and
+Eight shared skills support matching tasks. Use `tdd`, `diagnosing-bugs` and
 `web-debug` for implementation and verification, `code-review` for review,
-`codebase-design` and `domain-modeling` for design, and `grilling` for interviews.
+`codebase-design` and `domain-modeling` for design, `grilling` for interviews,
+and `orchestrator-flow` for multi-model Orchestrator -> Executor -> Reviewer runs
+(also installing `~/.local/bin/orchestrator-metrics` for per-model token and time
+reports).
 
 The two explicit workflows, `grill-with-docs` and `to-spec`, retain
 `disable-model-invocation` for Claude/Pi and `allow_implicit_invocation: false`
@@ -107,6 +111,7 @@ a paid run or sending unrequested data to another provider.
 ```sh
 python3 -m unittest discover -s tests -p guidance_test.py
 node --test tests/skill_catalog_test.mjs
+node --test tests/orchestrator_metrics_test.mjs
 bash tests/install_test.sh
 bash tests/uninstall_test.sh
 bash tests/model_routing_test.sh

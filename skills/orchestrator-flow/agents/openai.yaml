@@ -1,0 +1,3 @@
+interface:
+  display_name: "Orchestrator Flow"
+  short_description: "Orchestrator -> Executor -> Reviewer with per-model tokens and time"

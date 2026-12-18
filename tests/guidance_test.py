@@ -97,7 +97,7 @@ class GuidanceInstallTest(unittest.TestCase):
         self.assertEqual(self.snapshot(), {})
 
     def test_upgrade_and_uninstall_clean_stale_links_but_keep_foreign_content(self):
-        for base in [".claude/skills", ".codex/skills", ".agents/skills", ".pi/agent/skills"]:
+        for base in [".claude/skills", ".codex/skills", ".agents/skills", ".gemini/config/skills", ".pi/agent/skills"]:
             folder = self.home / base
             folder.mkdir(parents=True)
             (folder / "retired-custom-name").symlink_to(REPO / "skills/missing-old-skill")
@@ -105,7 +105,7 @@ class GuidanceInstallTest(unittest.TestCase):
             (folder / "foreign").symlink_to("/foreign/missing")
         local = self.write(".codex/skills/tdd/SKILL.md", "user owned\n")
         self.invoke("--refresh-guidance")
-        for base in [".claude/skills", ".codex/skills", ".agents/skills", ".pi/agent/skills"]:
+        for base in [".claude/skills", ".codex/skills", ".agents/skills", ".gemini/config/skills", ".pi/agent/skills"]:
             folder = self.home / base
             self.assertFalse((folder / "retired-custom-name").is_symlink())
             self.assertFalse((folder / "orca-cli").is_symlink())
@@ -138,7 +138,7 @@ class GuidanceInstallTest(unittest.TestCase):
         self.assertEqual(foreign.read_text(), "personal interview\n")
 
     def test_shared_catalog_upgrades_across_agents_and_uninstalls(self):
-        bases = [".codex/skills", ".claude/skills", ".agents/skills"]
+        bases = [".codex/skills", ".claude/skills", ".agents/skills", ".gemini/config/skills"]
         active = {p.parent.name for p in (REPO / "skills").glob("*/SKILL.md")}
         retired = {"analyze-sessions", "grill-me", "implement", "model-routing",
                    "pdf-reader", "youtube-transcript"}

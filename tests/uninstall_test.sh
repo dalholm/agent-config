@@ -25,6 +25,8 @@ HOME="$test_home" "$repo/install.sh" --no-bootstrap --auto-approve >/dev/null
 
 test -L "$test_home/.config/agent-config/model-routing.json"
 test -L "$test_home/.local/bin/agent-model-route"
+test -L "$test_home/.local/bin/orchestrator-metrics"
+test -L "$test_home/.gemini/config/skills/orchestrator-flow"
 test -L "$test_home/.config/agent-config/safety-policy.json"
 test -L "$test_home/.local/bin/agent-safety"
 test -L "$test_home/.claude/agents/verifier.md"
@@ -148,6 +150,8 @@ HOME="$test_home" "$repo/uninstall.sh" >/dev/null
 
 test ! -e "$test_home/.config/agent-config/model-routing.json"
 test ! -e "$test_home/.local/bin/agent-model-route"
+test ! -e "$test_home/.local/bin/orchestrator-metrics"
+test ! -e "$test_home/.gemini/config/skills/orchestrator-flow"
 test ! -e "$test_home/.config/agent-config/safety-policy.json"
 test ! -e "$test_home/.local/bin/agent-safety"
 test ! -e "$test_home/.claude/agents/verifier.md"
