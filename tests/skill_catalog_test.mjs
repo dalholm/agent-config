@@ -12,7 +12,7 @@ import { SettingsManager } from "../pi/node_modules/@earendil-works/pi-coding-ag
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const automatic = [
   "code-review", "codebase-design", "diagnosing-bugs", "domain-modeling",
-  "grilling", "orchestrator-flow", "tdd", "web-debug",
+  "grilling", "orchestrator-flow", "t3-project", "tdd", "web-debug",
 ];
 const manual = ["grill-with-docs", "to-spec"];
 

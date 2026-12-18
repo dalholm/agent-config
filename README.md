@@ -74,12 +74,17 @@ if an external Orca plugin remains visible, disable it in the owning application
 
 ## Active skills
 
-Eight shared skills support matching tasks. Use `tdd`, `diagnosing-bugs` and
+Nine shared skills support matching tasks. Use `tdd`, `diagnosing-bugs` and
 `web-debug` for implementation and verification, `code-review` for review,
 `codebase-design` and `domain-modeling` for design, `grilling` for interviews,
 and `orchestrator-flow` for multi-model Orchestrator -> Executor -> Reviewer runs
 (also installing `~/.local/bin/orchestrator-metrics` for per-model token and time
 reports).
+
+Use [`t3-project`](skills/t3-project/SKILL.md) to prepare a new or existing
+project for the current T3 chat. It can copy selected files, initialize local
+Git for new code projects and record confirmed decisions. T3's thread menu
+completes the move once the conversation is idle.
 
 The two explicit workflows, `grill-with-docs` and `to-spec`, retain
 `disable-model-invocation` for Claude/Pi and `allow_implicit_invocation: false`
@@ -111,6 +116,7 @@ a paid run or sending unrequested data to another provider.
 ```sh
 python3 -m unittest discover -s tests -p guidance_test.py
 node --test tests/skill_catalog_test.mjs
+node --test skills/t3-project/tests/project.test.mjs
 node --test tests/orchestrator_metrics_test.mjs
 bash tests/install_test.sh
 bash tests/uninstall_test.sh

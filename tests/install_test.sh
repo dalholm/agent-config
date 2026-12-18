@@ -45,6 +45,7 @@ active_skills=(
   domain-modeling
   grill-with-docs
   orchestrator-flow
+  t3-project
   to-spec
   web-debug
 )
